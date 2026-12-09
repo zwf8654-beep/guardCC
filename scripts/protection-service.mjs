@@ -1,0 +1,393 @@
+import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { sameTimezone, timezoneSupported } from './system-timezone.mjs';
+import { ProtectionSession } from './protection-session.mjs';
+import { recordExit } from './exit-history.mjs';
+import { selectedProxy } from './gateway-proxy.mjs';
+import { collectNetworkDiagnostics } from './gateway-diagnostics.mjs';
+import { assertClaudeSupportedExit } from '../src/detection/claude-regions.mjs';
+import { isHostingExit } from '../src/detection/exit-quality.mjs';
+import {
+  confirmExitAnchor,
+  ensureExitAnchorBound,
+  evaluateExitPolicy,
+  readExitPolicy,
+  recordExitCircuitBreak,
+  updateExitPolicySettings,
+} from './exit-policy-store.mjs';
+import { setTimeout as pause } from 'node:timers/promises';
+const regions = JSON.parse(await readFile(new URL('../src/detection/region-data.json', import.meta.url), 'utf8'));
+const { COUNTRY_LANGUAGES, COUNTRY_TIMEZONES, FALLBACK_COUNTRY_NAMES, WINDOWS_ZONES } = regions;
+
+const optionalFile = async (file) => { try { return await readFile(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
+const saveFile = async (file, raw) => { if (raw === null) await rm(file, { force: true }); else { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, raw, { mode: 0o600 }); } };
+const gatewayUrl = process.env.CHECKCC_GATEWAY_URL || 'http://127.0.0.1:3010';
+async function gateway(endpoint, data, origin = 'http://localhost:3000', signal) {
+  const response = await fetch(gatewayUrl + endpoint, {
+    method: data ? 'POST' : 'GET', headers: { Origin: origin, 'X-CheckCC-Client': 'gateway-ui', ...(data ? { 'Content-Type': 'application/json' } : {}) },
+    body: data ? JSON.stringify(data) : undefined, signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error ?? `HTTP ${response.status}`);
+  return result;
+}
+
+export function targetFromExit(exit) {
+  if (!exit?.primary?.ip || exit.consistentCountry === false) throw new Error('出口情报缺失或国家信息冲突，无法自动适配。');
+  const geo = exit.primary;
+  const language = COUNTRY_LANGUAGES[geo.countryCode]?.[0];
+  if (!language) throw new Error('当前出口国家暂无可靠的语言适配规则。');
+  const timezone = geo.timezone ?? COUNTRY_TIMEZONES[geo.countryCode] ?? null;
+  return {
+    ip: geo.ip, countryCode: geo.countryCode, countryName: FALLBACK_COUNTRY_NAMES[geo.countryCode] ?? geo.countryCode,
+    region: geo.region ?? geo.regionName ?? null,
+    city: geo.city, timezone, windowsTimezone: WINDOWS_ZONES[timezone] ?? null, language, locale: language,
+    // 云机房/托管 IP 即使国家正确也可能被 Claude 拒绝；界面据此给出警告。
+    asn: geo.asn ?? null, org: geo.org ?? null, isp: geo.isp ?? null, domain: geo.domain ?? null,
+    hosting: typeof geo.hosting === "boolean" ? geo.hosting : isHostingExit(geo),
+  };
+}
+
+export function createProtectionService({ stateDir, runtime, browserCloak, currentZone, setZone, restoreTimezone, canTest, detectExit, localGuard, tun, claudeLocaleSettings, sessionMonitor, platform = process.platform, gatewayRequest = gateway }) {
+  const exitContextFromTarget = (target) => target?.ip ? {
+    ip: target.ip,
+    countryCode: target.countryCode ?? null,
+    city: target.city ?? null,
+    org: target.org ?? target.asn ?? target.isp ?? null,
+    networkType: target.hosting === true ? 'datacenter' : 'unknown',
+  } : null;
+  const profileFile = path.join(stateDir, 'region-profile.json');
+  const timezoneBackup = path.join(stateDir, 'timezone-backup.json');
+  const policyFile = path.join(stateDir, 'environment-policy.json');
+  const gateway = gatewayRequest;
+  let browserIssues = [];
+  let guardError = null;
+  let guardPending = true;
+  let engagePromise = null;
+  let tunnelCheck;
+  let tunnelRecoveryVersion;
+  let sleepSuspended = false;
+  let recoveryRunner = resume => resume();
+  const tunReady = () => tun?.status().state === 'ready';
+  const requireTun = async () => {
+    const { state, error } = await tun.refresh();
+    const networkLabel = platform === 'win32' ? ' Windows 网络状态' : '系统网络状态';
+    if (state !== 'ready') throw new Error(state === 'error' ? `无法确认虚拟网卡路由，请检查${networkLabel}${error ? `（${error}）` : ''}。` : '请先在代理客户端开启虚拟网卡并启用自动路由。');
+  };
+  const releaseGuard = async (options) => {
+    try { await localGuard?.release(options); guardError = null; }
+    catch (error) { throw new Error('本地防误连放行失败：' + error.message, { cause: error }); }
+  };
+  const engageGuard = () => {
+    if (engagePromise) return engagePromise;
+    guardPending = true;
+    engagePromise = (async () => {
+      try { await localGuard?.engage(); guardError = null; }
+      catch (error) { guardError = error.message; throw error; }
+      finally { guardPending = false; engagePromise = null; }
+    })();
+    return engagePromise;
+  };
+  const browserErrors = report => [...report.results.filter(result => result.state !== "verified").map(result => result.detail), ...(report.requestProbe?.state !== "verified" ? [report.requestProbe?.detail || "浏览器实际请求尚未验证。"] : [])];
+  const session = new ProtectionSession({
+    stateDir, canTest,
+    tunStatus: tun && (() => ({ ...tun.status(), guardError, guardPending })),
+    beforeActivate: async () => {
+      if (tun) await requireTun();
+      else await releaseGuard({ blockQuic: platform === 'win32' });
+    },
+    afterApply: async ({ signal } = {}) => {
+      if (!tun) return;
+      await requireTun();
+      signal?.throwIfAborted();
+      await releaseGuard({
+        canUnblock: () => tunReady() && !signal?.aborted,
+        blockQuic: platform === 'win32',
+      });
+    },
+    beforeRestore: async ({ shutdown = false }) => {
+      if (tun && !shutdown) await engageGuard();
+    },
+    onStarted: async (target) => {
+      const exitContext = exitContextFromTarget(target);
+      const tunState = tun?.status?.().state ?? 'unknown';
+      if (sessionMonitor?.snapshot?.().active) {
+        await sessionMonitor.sampleNow?.({ currentExit: exitContext, tunState });
+      } else {
+        await sessionMonitor?.startSession?.({ currentExit: exitContext, tunState });
+      }
+    },
+    onExitChanged: async (previousTarget, nextTarget) => {
+      await sessionMonitor?.notifyExitChanged?.(
+        exitContextFromTarget(previousTarget),
+        exitContextFromTarget(nextTarget),
+      );
+      const policy = await readExitPolicy(stateDir);
+      const evaluation = evaluateExitPolicy(policy, nextTarget);
+      if (!evaluation.allowed && policy.autoCircuitBreak !== false) {
+        await session.triggerExitCircuitBreak(evaluation, { closeBrowser: policy.closeBrowserOnBreak });
+      }
+    },
+    onStopped: async ({ shutdown = false, preserveIntent = false, rollback = false } = {}) => {
+      if (!preserveIntent) sleepSuspended = false;
+      if (preserveIntent || rollback) return;
+      await sessionMonitor?.stopSession?.({ reason: shutdown ? 'shutdown' : 'manual' });
+    },
+    detect: async () => {
+      const exit = detectExit ? await detectExit() : (await collectNetworkDiagnostics(new URL(process.env.CHECKCC_UPSTREAM || 'https://api.anthropic.com'), { signalId: 'country', proxy: selectedProxy({ stateDir }) })).exit;
+      const target = targetFromExit(exit);
+      assertClaudeSupportedExit(exit.primary);
+      const policy = await readExitPolicy(stateDir);
+      const evaluation = evaluateExitPolicy(policy, { ...exit.primary, ...target });
+      if (!evaluation.allowed) {
+        if (policy.autoCircuitBreak !== false && (evaluation.violation === 'mainland_cn' || evaluation.violation?.endsWith('_drift'))) {
+          await session.triggerExitCircuitBreak(evaluation, { closeBrowser: policy.closeBrowserOnBreak, stopSession: false });
+        }
+        throw new Error(evaluation.reason || '当前出口不符合已配置的出口锚定策略。');
+      }
+      if (evaluation.needsAnchorBind) {
+        await ensureExitAnchorBound(stateDir, { ...exit.primary, ...target }).catch(() => {});
+      }
+      await recordExit(stateDir, target.ip, { countryCode: target.countryCode }).catch(() => {});
+      return target;
+    },
+    snapshot: async () => {
+      await runtime.load();
+      const status = await gateway('/__checkcc/status');
+      return { timezone: timezoneSupported(platform) ? await currentZone() : null, timezoneBackup: await optionalFile(timezoneBackup), profile: await optionalFile(profileFile), policyFile: await optionalFile(policyFile), gatewayEnabled: status.cloak.enabled, policy: structuredClone(runtime.policy), runtimeEnabled: runtime.enabled };
+    },
+    apply: async (target, origin) => {
+      const issues = [];
+      await gateway('/__checkcc/cloak', { enabled: true, target }, origin);
+      if (timezoneSupported(platform)) {
+        const zone = platform === 'win32' ? target.windowsTimezone : target.timezone;
+        if (!zone) issues.push('当前地区暂无系统时区映射，需手动处理。');
+        else try {
+          // macOS must also disable automatic timezone selection, even if its
+          // current zone already matches. setZone durably saves the original first.
+          if (platform === 'darwin' || await currentZone() !== zone) await setZone(zone);
+          const actual = await currentZone();
+          if (!sameTimezone(actual, zone)) issues.push(`系统时区未应用：当前 ${actual || '未知'}，目标 ${zone}。`);
+        } catch (error) { issues.push('系统时区适配失败：' + error.message); }
+      }
+      if (claudeLocaleSettings && (target.locale || target.language)) {
+        try { await claudeLocaleSettings.apply(target.locale || target.language); }
+        catch (error) { issues.push('Claude Code 语言同步失败：' + error.message); }
+      }
+      // Prepare the policy and update connected clients. A new browser is only
+      // launched through the user's explicit browser entry point.
+      const report = await browserCloak.sync(origin, { launch: false, force: true });
+      browserIssues = browserErrors(report);
+      issues.push(...browserIssues);
+      return issues;
+    },
+    restore: async (baseline, origin, { shutdown = false } = {}) => {
+      const issues = [];
+      // Attempt every restoration even when another target is unavailable.
+      const attempt = async (name, operation) => { try { await operation(); } catch (error) { issues.push(name + '：' + error.message); } };
+      await attempt('停止浏览器同步', () => browserCloak.close());
+      await attempt('网关停止', () => gateway('/__checkcc/cloak', { enabled: false }, origin));
+      await attempt('浏览器恢复', async () => {
+        const shouldCloseBrowser = shutdown || Boolean(localGuard?.isEnabled());
+        const report = await (shouldCloseBrowser ? runtime.close() : runtime.restore());
+        for (const result of report.results) if (result.state === 'failed' || result.state === 'unverified') issues.push(result.detail);
+      });
+      await attempt('浏览器配置恢复', async () => {
+        if (!shutdown && baseline.runtimeEnabled && Object.keys(baseline.policy).length) {
+          const previous = await runtime.apply(baseline.policy, origin, [...runtime.clients.keys()]);
+          for (const result of previous.results) if (result.state === 'failed') issues.push(result.detail);
+        } else {
+          runtime.policy = baseline.policy; runtime.enabled = baseline.runtimeEnabled;
+        }
+      });
+      await attempt('浏览器配置文件恢复', () => saveFile(policyFile, Object.hasOwn(baseline, 'policyFile') ? baseline.policyFile : JSON.stringify(baseline.policy)));
+      await attempt('系统时区恢复', async () => {
+        if (restoreTimezone) { await restoreTimezone(); return; }
+        if (baseline.timezone && !sameTimezone(await currentZone(), baseline.timezone)) await setZone(baseline.timezone);
+        await saveFile(timezoneBackup, baseline.timezoneBackup);
+      });
+      await attempt('网关配置恢复', async () => {
+        await saveFile(profileFile, baseline.profile);
+        await gateway('/__checkcc/cloak', { enabled: baseline.gatewayEnabled }, origin);
+      });
+      if (claudeLocaleSettings) {
+        await attempt('Claude Code 语言恢复', () => claudeLocaleSettings.restore());
+      }
+      if (localGuard) {
+        if (shutdown) {
+          if (localGuard.getLockOnExit?.()) {
+            await attempt('本地防误连保持锁定', () => localGuard.engage());
+          } else {
+            await attempt('本地防误连释放', () => localGuard.release());
+          }
+        } else if (!tun && localGuard.isEnabled()) {
+          await attempt('本地防误连启用', () => localGuard.engage());
+        }
+      }
+      return issues;
+    },
+    test: async ({ signal } = {}) => {
+      signal?.throwIfAborted();
+      let job = await gateway('/__checkcc/simulation', {}, undefined, signal);
+      const deadline = Date.now() + 120000;
+      while (job.running && Date.now() < deadline) {
+        await pause(500, undefined, { signal });
+        signal?.throwIfAborted();
+        job = await gateway('/__checkcc/simulation', undefined, undefined, signal);
+      }
+      if (job.running) throw new Error('本轮模拟测试超时。');
+      return job;
+    },
+  });
+  session.armGuard = () => session.serialize(engageGuard);
+  const handleTunMissing = async () => {
+    if (!session.state.enabled) return;
+    const engaged = engageGuard().catch(() => {});
+    const blocked = localGuard?.blockProxy?.();
+    if (!session.desiredEnabled) {
+      await Promise.all([engaged, blocked]);
+      return;
+    }
+    session.event('虚拟网卡路由不可用，已停止放行，等待路由恢复');
+    void sessionMonitor?.notifyTunDropped?.('虚拟网卡路由不可用，已停止放行，等待路由恢复。')?.catch?.(() => {});
+    const suspended = session.stop({ preserveIntent: true });
+    // 之后的手动关闭、重启或退出会让本次自动恢复失效。
+    tunnelRecoveryVersion = session.intentVersion;
+    await Promise.all([engaged, blocked, suspended]);
+  };
+  let stopped = false;
+  let tunnelRecheckPending = false;
+  const stopTunSubscription = tun?.subscribe?.(({ state }) => {
+    // 严格防误杀：仅确认 TUN 断开/路由消失 (state === 'missing') 时立刻合上防误连；
+    // 单次探测超时或抖动 (state === 'error') 不中断保护连接。
+    if (stopped) return;
+    if (state === 'missing') {
+      if (session.state.enabled) {
+        void engageGuard().catch(() => {});
+        void localGuard?.blockProxy?.();
+      }
+      void session.checkTun(recoveryRunner).catch(() => {});
+    } else if (state === 'ready' && (tunnelCheck || (tunnelRecoveryVersion === session.intentVersion && session.desiredEnabled))) {
+      void session.checkTun(recoveryRunner).catch(() => {});
+    }
+  }) ?? null;
+  session.setTunRecoveryRunner = fn => {
+    if (typeof fn === 'function') recoveryRunner = fn;
+  };
+  session.stopTunWatch = () => {
+    stopped = true;
+    tunnelRecheckPending = false;
+    stopTunSubscription?.();
+    tun?.stopWatch?.();
+  };
+  session.checkTun = async (runRecovery = recoveryRunner) => {
+    if (!tun || stopped) return;
+    if (typeof runRecovery === 'function') recoveryRunner = runRecovery;
+    if (tunnelCheck) {
+      tunnelRecheckPending = true;
+      return tunnelCheck;
+    }
+    tunnelCheck = (async () => {
+      await tun.refresh();
+      const { state } = tun.status();
+      if (state === 'missing') {
+        await handleTunMissing();
+        return;
+      }
+      if (state !== 'ready') {
+        // state === 'error' / 'checking'：普通探测超时或抖动，不触发误杀断网阻断。
+        return;
+      }
+      if (session.operationCount > 0) {
+        await session.serialize(async () => {});
+      }
+      if (stopped || tun.status().state !== 'ready') return;
+      if (tunnelRecoveryVersion !== session.intentVersion || !session.desiredEnabled ||
+          (session.state.phase !== 'idle' && !sleepSuspended) || session.operationCount || !session.canTest()) return;
+      const resumed = await recoveryRunner(() => session.resume(session.origin, { background: true }));
+      if (resumed.enabled && resumed.testState !== 'failed') {
+        sleepSuspended = false;
+        tunnelRecoveryVersion = undefined;
+        session.event('虚拟网卡路由已恢复，已自动开启环境防护');
+        void sessionMonitor?.notifyTunRecovered?.('虚拟网卡路由已恢复，已自动开启环境防护。')?.catch?.(() => {});
+      }
+    })().finally(() => {
+      tunnelCheck = undefined;
+      if (tunnelRecheckPending && !stopped) {
+        tunnelRecheckPending = false;
+        void session.checkTun(recoveryRunner).catch(() => {});
+      }
+    });
+    return tunnelCheck;
+  };
+  session.suspendForSleep = async () => {
+    if (stopped || (!session.state.enabled && !session.desiredEnabled)) return session.report();
+    sleepSuspended = true;
+    if (tun && session.desiredEnabled) {
+      tunnelRecoveryVersion = session.intentVersion;
+    }
+    const engaged = engageGuard().catch(() => {});
+    const blocked = localGuard?.blockProxy?.();
+    session.event('系统即将休眠，已提前合上防误连保护，唤醒后将在虚拟网卡就绪时自动恢复');
+    await Promise.all([engaged, blocked]);
+    return session.report();
+  };
+  session.resumeFromWake = async (origin) => {
+    if (stopped || (!session.state.enabled && !session.desiredEnabled)) {
+      sleepSuspended = false;
+      return session.report();
+    }
+    // 唤醒先锁门禁：无论休眠前是否成功合闸，唤醒瞬间先强制锁定本地防误连与代理阻断，
+    // 待 TUN 路由与出口锚定复检通过后再放行，避免唤醒瞬间长连接直连漏流。
+    session.event('系统唤醒：已先锁定防误连门禁，正在复检虚拟网卡与出口锚定');
+    await Promise.all([
+      engageGuard().catch(() => {}),
+      localGuard?.blockProxy?.(),
+    ]);
+    if (tun) {
+      await tun.refresh();
+      const { state } = tun.status();
+      if (state === 'missing') {
+        await handleTunMissing();
+        return session.report();
+      }
+      if (state !== 'ready') {
+        if (session.desiredEnabled) tunnelRecoveryVersion = session.intentVersion;
+        return session.report();
+      }
+    }
+    const resumed = await recoveryRunner(() => session.resume(origin || session.origin, { background: true }));
+    if (resumed.enabled && resumed.testState !== 'failed') {
+      sleepSuspended = false;
+      tunnelRecoveryVersion = undefined;
+    }
+    return resumed;
+  };
+  session.triggerExitCircuitBreak = async (evaluation, { closeBrowser = false, stopSession = true } = {}) => {
+    const reason = evaluation?.reason || '检测到出口偏离锚点或命中中国大陆网段，已触发硬熔断。';
+    session.event(`出口硬熔断：${reason}`);
+    await recordExitCircuitBreak(stateDir, evaluation || { violation: 'drift', reason }).catch(() => {});
+    const tasks = [
+      engageGuard().catch(() => {}),
+      localGuard?.blockProxy?.(),
+      sessionMonitor?.recordCircuitBreak?.(evaluation || { violation: 'drift', reason })?.catch?.(() => {}),
+    ];
+    if (closeBrowser) {
+      tasks.push(runtime?.close?.().catch?.(() => {}));
+    }
+    await Promise.all(tasks);
+    if (stopSession && session.state.enabled) {
+      await session.stop({ preserveIntent: false }).catch(() => {});
+    }
+    return readExitPolicy(stateDir);
+  };
+  session.getExitPolicy = () => readExitPolicy(stateDir);
+  session.updateExitPolicy = (patch) => updateExitPolicySettings(stateDir, patch);
+  session.confirmExitAnchor = (exit) => confirmExitAnchor(stateDir, exit);
+  session.refreshBrowser = report => {
+    const remaining = session.report().issues.filter(issue => !browserIssues.includes(issue));
+    browserIssues = browserErrors(report);
+    session.updateIssues([...remaining, ...browserIssues]);
+  };
+  return session;
+}

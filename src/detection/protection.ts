@@ -1,0 +1,40 @@
+import { helperRequest, helperUrl } from './local-helper';
+
+export type ProtectionTarget = { ip: string; countryCode: string; countryName: string; city: string | null; timezone: string | null; windowsTimezone: string | null; language: string; locale: string };
+export type ProtectionReport = {
+  phase: 'idle' | 'starting' | 'active' | 'partial' | 'restart_required' | 'stopping' | 'restore_failed';
+  enabled: boolean; target: ProtectionTarget | null; issues: string[];
+  /** 当前系统时区（由本机助手读取），用于和 target.timezone 对照。 */
+  systemTimezone?: string | null;
+  systemTimezoneError?: string | null;
+  systemTimezonePending?: boolean;
+  tun?: { state: 'checking' | 'ready' | 'missing' | 'error'; error?: string | null; guardError?: string | null; guardPending?: boolean };
+  unmanagedClaudeDesktop?: { detected: boolean; hasZhCnLang?: boolean; count?: number; pids?: number[]; message?: string | null } | null;
+  desiredEnabled?: boolean;
+  /** 保护关闭时的 Claude 阻断：active 表示已生效，error 表示未能建立及原因。 */
+  history: { at: string; message: string }[]; lastTestAt: string | null; nextTestAt: string | null;
+  runId: string | null; score: number | null; alarm: boolean; monitoring: boolean;
+  verificationScore?: number; scoreReference?: number | null; scoreDropPercent?: number;
+  intervalMs: number;
+  testing?: boolean; testState?: string; testError?: string | null;
+};
+
+export async function protectionRequest(action?: string, data: object = {}, signal?: AbortSignal): Promise<ProtectionReport> {
+  const session = action ? await helperRequest('/session?tokenOnly=1') : null;
+  const controller = new AbortController();
+  const abort = () => controller.abort(signal?.reason);
+  signal?.addEventListener('abort', abort, { once: true });
+  if (signal?.aborted) abort();
+  const timer = setTimeout(() => controller.abort(new DOMException('保护操作超时，请重试。', 'TimeoutError')), ['start', 'restart', 'stop', 'test', 'resume'].includes(action ?? '') ? 180000 : action === 'enable-tun' ? 25000 : 5000);
+  try {
+    const response = await fetch(`${helperUrl}/protection`, {
+      method: action ? 'POST' : 'GET',
+      headers: { 'X-CheckCC-Client': 'repair-ui', ...(session ? { 'Content-Type': 'application/json', 'X-CheckCC-Token': session.token } : {}) },
+      body: action ? JSON.stringify({ action, ...data }) : undefined,
+      signal: controller.signal, cache: 'no-store',
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error ?? `HTTP ${response.status}`);
+    return result;
+  } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+}
