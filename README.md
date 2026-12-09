@@ -29,7 +29,7 @@
 
 ## 下载安装
 
-当前版本为 **0.3.4**。Windows 和 macOS 安装包发布后可在 [guardCC Releases](https://github.com/zwf8654-beep/guardCC/releases) 下载。
+当前版本为 **0.3.5**。Windows 和 macOS 安装包可在 [guardCC Releases](https://github.com/zwf8654-beep/guardCC/releases) 下载。
 
 - **Windows**：运行安装器，或完整解压便携包后运行 `guardCC.exe`，保留同目录文件。需要系统 WebView2；安装器会在缺失时联网安装，便携版需自行准备。安装包尚未进行代码签名。
 - **macOS**：打开 DMG，将应用拖入 Applications，再从“应用程序”启动。当前采用 ad-hoc 签名，尚未进行 Developer ID 签名和公证；首次打开可能需要在“系统设置 → 隐私与安全性”中允许。
@@ -191,7 +191,7 @@ pnpm desktop:installer
 | [网络兼容性](docs/NETWORK-COMPATIBILITY.md) | 网络场景与兼容性说明。 |
 | [时区服务](docs/timezone-service.md) | macOS 时区辅助服务、授权及恢复。 |
 | [环境操作](docs/environment-actions.md) | 环境检测与操作说明。 |
-| [0.3.4 发布说明](docs/releases/v0.3.4.md) | 当前发布版本的变更记录。 |
+| [0.3.5 发布说明](docs/releases/v0.3.5.md) | 当前发布版本的变更记录。 |
 
 ## 交流与支持
 

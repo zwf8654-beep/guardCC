@@ -44,7 +44,7 @@ SectionEnd
     child.once('error', reject);
     child.once('exit', code => resolve({ code, output }));
   });
-  const compiled = await run(compiler, ['/V2', script]);
+  const compiled = await run(compiler, ['/V2', '/INPUTCHARSET', 'UTF8', script]);
   assert.equal(compiled.code, 0, compiled.output);
   const absent = await run(probe, []);
   assert.equal(absent.code, 0, '未运行客户端时不应拦截安装：' + absent.output);

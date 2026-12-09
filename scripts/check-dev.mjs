@@ -44,7 +44,7 @@ test("端口被其他服务占用时拒绝启动，保留原服务", async () =>
   });
   await new Promise((resolve) => other.listen(0, "127.0.0.1", resolve));
   try {
-    await assert.rejects(startGateway(other.address().port), /不是可用的 EnvGuardCC 网关/);
+    await assert.rejects(startGateway(other.address().port), /不是可用的 guardCC 网关/);
     assert.equal(other.listening, true);
   } finally { await close(other); }
 });
