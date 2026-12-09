@@ -36,7 +36,7 @@ plist="$app/Contents/Info.plist"
 binary="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
 test "$binary" = guardCC
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$version"
-lipo -verify_arch arm64 "$app/Contents/MacOS/$binary"
+lipo "$app/Contents/MacOS/$binary" -verify_arch arm64
 codesign --verify --deep --strict "$app"
 dmg="$dist/guardCC-$version-arm64.dmg"
 hdiutil verify "$dmg"

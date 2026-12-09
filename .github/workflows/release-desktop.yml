@@ -80,7 +80,7 @@ jobs:
           app="$dist/guardCC-tauri-darwin-arm64/guardCC.app"
           binary="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
           test "$binary" = guardCC
-          lipo -verify_arch arm64 "$app/Contents/MacOS/$binary"
+          lipo "$app/Contents/MacOS/$binary" -verify_arch arm64
           codesign --verify --deep --strict "$app"
           hdiutil verify "$dist/guardCC-$version-arm64.dmg"
           unzip -tq "$dist/guardCC-macOS-arm64.zip"
