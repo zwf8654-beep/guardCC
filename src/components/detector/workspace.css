@@ -277,6 +277,11 @@
 .check-workspace .repair-caption, .check-workspace .repair-option__value small, .check-workspace .repair-option__score, .check-workspace .repair-options legend { font-size: var(--workspace-body); }
 .check-workspace .repair-dialog__header, .check-workspace .repair-dialog__footer { padding: 12px 16px; }
 .check-workspace .repair-dialog__body { padding: 16px; }
+.repair-dialog.subscription-contact { width: min(380px, calc(100vw - 32px)); }
+.subscription-contact__body { display: grid; justify-items: center; gap: 18px; }
+.subscription-contact__body figure { display: grid; width: min(276px, 100%); justify-items: center; gap: 10px; margin: 0; }
+.subscription-contact__body figure svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.subscription-contact__body figcaption { color: var(--repair-muted); text-align: center; }
 .check-workspace .repair-option { min-height: 36px; padding: 8px; }
 @media (max-width: 1023px) {
   .check-workspace { --workspace-sidebar-width: 144px; }

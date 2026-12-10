@@ -1,6 +1,7 @@
 "use client";
 import Image from 'next/image';
 import { DocumentationDialog } from './DocumentationDialog';
+import { ClaudeSubscriptionDialog } from './ClaudeSubscriptionDialog';
 import { HealthReportDialog } from './HealthReportDialog';
 import { AppUpdateNotice } from './AppUpdateNotice';
 import { WorkspaceIcon, type WorkspaceIconName } from './WorkspaceIcon';
@@ -184,6 +185,7 @@ export function ProtectionWorkspace(props: Props) {
   const [exitPolicy, setExitPolicy] = useState<ExitPolicyConfig | null>(null);
   const [confirmingAnchor, setConfirmingAnchor] = useState(false);
   const [docsOpen, setDocsOpen] = useState(false);
+  const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
   const [healthLoading, setHealthLoading] = useState(false);
   const [healthError, setHealthError] = useState('');
@@ -458,6 +460,7 @@ export function ProtectionWorkspace(props: Props) {
         }}><WorkspaceIcon name={id as WorkspaceIconName} /><span className="workspace-tab-label">{label}</span>{id === 'tests' && <span className="workspace-nav-count">{signals.length}</span>}</button>)}
       </div>
       <div className="workspace-side-footer">
+        <button type="button" className="workspace-text-link" aria-haspopup="dialog" onClick={() => setSubscriptionOpen(true)}><WorkspaceIcon name="subscription" />{text('Claude 订阅', 'Claude subscription')}</button>
         <AppUpdateNotice locale={locale} connected={connected} />
         <button type="button" className="workspace-text-link" aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><WorkspaceIcon name="settings" />{text('设置', 'Settings')}</button>
         <div ref={accountMenuRef} className="workspace-side-account-wrap">
@@ -942,6 +945,7 @@ export function ProtectionWorkspace(props: Props) {
       />
     )}
     {docsOpen && <DocumentationDialog locale={locale} onClose={() => setDocsOpen(false)} />}
+    {subscriptionOpen && <ClaudeSubscriptionDialog locale={locale} onClose={() => setSubscriptionOpen(false)} />}
     {healthOpen && <HealthReportDialog locale={locale} loading={healthLoading} error={healthError} data={healthData} onReportUpdated={handleAccountCheckUpdated} onRefresh={() => void runHealthCheck()} onClose={() => setHealthOpen(false)} />}
   </section>;
 }

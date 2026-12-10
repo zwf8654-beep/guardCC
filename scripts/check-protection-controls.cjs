@@ -22,6 +22,7 @@ for (const extension of ['.ts', '.tsx']) {
 }
 const { ProtectionWorkspace } = require(path.join(root, 'src/components/detector/ProtectionWorkspace.tsx'));
 const { AppUpdateDialog } = require(path.join(root, 'src/components/detector/AppUpdateNotice.tsx'));
+const { ClaudeSubscriptionDialog } = require(path.join(root, 'src/components/detector/ClaudeSubscriptionDialog.tsx'));
 const { ReleaseNotes } = require(path.join(root, 'src/components/detector/ReleaseNotes.tsx'));
 const { verificationScores } = require(path.join(root, 'src/detection/verification-score.ts'));
 const workspace = (phase, props = {}) => {
@@ -34,14 +35,23 @@ const workspace = (phase, props = {}) => {
 };
 const button = (phase, props = {}) => workspace(phase, props).match(/<button[^>]*class="repair-button workspace-power"[^>]*>[^<]*<\/button>/)[0];
 
-test('guardCC 工作台保留更新入口并移除两个推广入口', () => {
+test('订阅入口位于检查更新上方，侧栏不显示节点推荐', () => {
   for (const locale of ['zh', 'en']) {
     const html = workspace('idle', { locale });
     assert.match(html, /<strong>guardCC<\/strong>/);
     const sidebar = html.match(/<aside class="workspace-sidebar">([\s\S]+?)<\/aside>/)[1];
     assert.match(sidebar, /workspace-update__button/);
-    assert.doesNotMatch(sidebar, /Claude 订阅|自建节点推荐|Claude plans|Self-host a node/);
+    assert.match(sidebar, locale === 'zh' ? /Claude 订阅[\s\S]*workspace-update__button/ : /Claude subscription[\s\S]*workspace-update__button/);
+    assert.doesNotMatch(sidebar, /自建节点推荐|Self-host a node/);
   }
+});
+
+test('订阅弹窗使用随包二维码，并在外部浏览器打开指定店铺', () => {
+  const html = renderToStaticMarkup(React.createElement(ClaudeSubscriptionDialog, { locale: 'zh', onClose() {} }));
+  assert.match(html, /<a [^>]*href="https:\/\/wzyp\.cn\/shop\/WX4EWTT0"[^>]*target="_blank"/);
+  const imagePath = html.match(/<image href="(\/[^"]+\.png)"/)?.[1];
+  assert.ok(imagePath, 'missing QR image');
+  assert.ok(fs.statSync(path.join(root, 'public', imagePath)).size > 0);
 });
 
 test('虚拟网卡未就绪时显示一键开启横幅并阻止启动防护', () => {
