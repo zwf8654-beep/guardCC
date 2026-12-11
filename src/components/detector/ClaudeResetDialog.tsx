@@ -185,8 +185,8 @@ export function ClaudeResetDialog({ locale, onClose, onComplete, previewReset, e
     browser: {
       title: text('浏览器', 'Browsers'),
       desc: text(
-        '清理 guardCC 受管浏览器；对曾访问过 Claude 的本机常规浏览器配置，精准删除 Claude / Anthropic / Stripe 站点 Cookie 与 IndexedDB，并清理该配置共用的 Local Storage / Session Storage / Service Worker（保留书签、密码、浏览历史及其他网站 Cookie）。',
-        'Clears guardCC managed browsers; for local browser profiles that visited Claude, removes Claude / Anthropic / Stripe cookies and IndexedDB plus shared Local Storage / Session Storage / Service Worker (keeps bookmarks, passwords, history, and other sites\' cookies).',
+        '清理 海外集中guard-CC 受管浏览器；对曾访问过 Claude 的本机常规浏览器配置，精准删除 Claude / Anthropic / Stripe 站点 Cookie 与 IndexedDB，并清理该配置共用的 Local Storage / Session Storage / Service Worker（保留书签、密码、浏览历史及其他网站 Cookie）。',
+        'Clears 海外集中guard-CC managed browsers; for local browser profiles that visited Claude, removes Claude / Anthropic / Stripe cookies and IndexedDB plus shared Local Storage / Session Storage / Service Worker (keeps bookmarks, passwords, history, and other sites\' cookies).',
       ),
     },
     claudeDesktop: {

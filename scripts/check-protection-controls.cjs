@@ -38,7 +38,7 @@ const button = (phase, props = {}) => workspace(phase, props).match(/<button[^>]
 test('订阅入口位于检查更新上方，侧栏不显示节点推荐', () => {
   for (const locale of ['zh', 'en']) {
     const html = workspace('idle', { locale });
-    assert.match(html, /<strong>guardCC<\/strong>/);
+    assert.match(html, /<strong>海外集中guard-CC<\/strong>/);
     const sidebar = html.match(/<aside class="workspace-sidebar">([\s\S]+?)<\/aside>/)[1];
     assert.match(sidebar, /workspace-update__button/);
     assert.match(sidebar, locale === 'zh' ? /Claude 订阅[\s\S]*workspace-update__button/ : /Claude subscription[\s\S]*workspace-update__button/);

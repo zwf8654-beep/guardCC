@@ -1,6 +1,6 @@
-# guardCC
+# 海外集中guard-CC
 
-基于 [EnvGuardCC v0.3.4](https://github.com/AACS111/EnvGuardCC/releases/tag/v0.3.4) 的桌面版本。应用从 [guardCC Releases](https://github.com/zwf8654-beep/guardCC/releases) 检查更新。下方界面截图取自上游版本。
+基于 [EnvGuardCC v0.3.4](https://github.com/AACS111/EnvGuardCC/releases/tag/v0.3.4) 的桌面版本。主分支的工作台采用深蓝底色、青色按钮和夜间地球，橙色 Claude 小人沿轨道绕行。[观看 8 秒界面演示](https://github.com/zwf8654-beep/guardCC/blob/16f4cc7a1f1c5e91be790516e777b60bc4ee38b4/deep-orbit-preview.mp4)
 
 **开源、本地运行的 Claude 环境检测、防误连与封号复盘工作台。**
 
@@ -8,7 +8,7 @@
 
 [English](README.en.md) · [下载安装](#下载安装) · [快速开始](#快速开始) · [App 界面与操作](#app-界面与操作) · [源码运行](#源码运行) · [交流与支持](#交流与支持) · [问题反馈](https://github.com/zwf8654-beep/guardCC/issues)
 
-![EnvGuardCC 概览工作台](docs/images/image01.png)
+![海外集中guard-CC 深蓝工作台，使用演示数据](docs/images/deep-orbit-dashboard.png)
 
 ![健康检测结论与 Claude 账号自检](docs/images/image02.png)
 
@@ -29,7 +29,7 @@
 
 ## 下载安装
 
-当前版本为 **0.3.6**。Windows 和 macOS 安装包可在 [guardCC Releases](https://github.com/zwf8654-beep/guardCC/releases) 下载。
+已发布的 **v0.3.6** 安装包使用原来的浅色界面。Windows 和 macOS 安装包见 [GitHub Releases](https://github.com/zwf8654-beep/guardCC/releases)。
 
 - **Windows**：运行安装器，或完整解压便携包后运行 `guardCC.exe`，保留同目录文件。需要系统 WebView2；安装器会在缺失时联网安装，便携版需自行准备。安装包尚未进行代码签名。
 - **macOS**：打开 DMG，将应用拖入 Applications，再从“应用程序”启动。当前采用 ad-hoc 签名，尚未进行 Developer ID 签名和公证；首次打开可能需要在“系统设置 → 隐私与安全性”中允许。

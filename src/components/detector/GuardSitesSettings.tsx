@@ -123,8 +123,8 @@ export function GuardSitesSettings({ locale, connected, busy }: Props) {
                   </strong>
                   <span>
                     {text(
-                      '默认开启。即使完全关闭 guardCC，受保护站点仍会保持断网拦截；只有重新打开本软件、开启保护且虚拟网卡节点就绪时才放行。',
-                      'Enabled by default. Protected sites stay blocked even after guardCC exits, unlocking only when protection is active over a verified TUN node.'
+                      '默认开启。即使完全关闭 海外集中guard-CC，受保护站点仍会保持断网拦截；只有重新打开本软件、开启保护且虚拟网卡节点就绪时才放行。',
+                      'Enabled by default. Protected sites stay blocked even after 海外集中guard-CC exits, unlocking only when protection is active over a verified TUN node.'
                     )}
                   </span>
                 </div>
@@ -144,8 +144,8 @@ export function GuardSitesSettings({ locale, connected, busy }: Props) {
                 <div className="protected-sites__lock-confirm" role="alert">
                   <span>
                     {text(
-                      '确认开启？开启后关闭 guardCC 将禁止本机访问下方受保护站点，如需恢复联网请重新打开 guardCC。',
-                      'Confirm? Protected sites will remain unreachable after exiting guardCC until you reopen it and enable protection.'
+                      '确认开启？开启后关闭 海外集中guard-CC 将禁止本机访问下方受保护站点，如需恢复联网请重新打开 海外集中guard-CC。',
+                      'Confirm? Protected sites will remain unreachable after exiting 海外集中guard-CC until you reopen it and enable protection.'
                     )}
                   </span>
                   <div className="workspace-proxy-actions">

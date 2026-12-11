@@ -374,10 +374,10 @@ export function ProtectionWorkspace(props: Props) {
       ? {
           id: 'unmanaged-claude-desktop',
           message: text(
-            report.unmanagedClaudeDesktop.message || '检测到非 EGCC 受管启动的 Claude Desktop，建议关闭后通过 guardCC 启动以对齐出口与语言。',
+            report.unmanagedClaudeDesktop.message || '检测到非 EGCC 受管启动的 Claude Desktop，建议关闭后通过 海外集中guard-CC 启动以对齐出口与语言。',
             report.unmanagedClaudeDesktop.hasZhCnLang
-              ? 'Unmanaged Claude Desktop detected (launched with --lang=zh-CN). Exit it and relaunch via guardCC to align exit region and language.'
-              : 'Unmanaged Claude Desktop detected (outside EGCC managed profile). Close it and relaunch via guardCC.',
+              ? 'Unmanaged Claude Desktop detected (launched with --lang=zh-CN). Exit it and relaunch via 海外集中guard-CC to align exit region and language.'
+              : 'Unmanaged Claude Desktop detected (outside EGCC managed profile). Close it and relaunch via 海外集中guard-CC.',
           ),
           tone: 'warning' as const,
         }
@@ -442,7 +442,7 @@ export function ProtectionWorkspace(props: Props) {
 
   return <section className="protection-workspace">
     <header className="workspace-global">
-      <div className="workspace-brand"><Image className="workspace-brandmark" src="/envguardcc-icon.png" alt="" width={32} height={32} /><strong>guardCC</strong></div>
+      <div className="workspace-brand"><Image className="workspace-brandmark" src="/envguardcc-icon.png" alt="" width={32} height={32} /><strong>海外集中guard-CC</strong></div>
       <div className="workspace-header-actions">
         <button type="button" className="repair-button workspace-mobile-tool" aria-label={text('账号信息与多账号配置', 'Account info & profiles')} aria-haspopup="dialog" onClick={() => openAccountProfile(activeProfile?.id ?? 'default')}><WorkspaceIcon name="browser" /><span>{text('账号', 'Account')}</span></button>
         <button type="button" className="repair-button workspace-mobile-settings" aria-label={text('设置', 'Settings')} aria-haspopup="dialog" onClick={() => setSettingsOpen(true)}><WorkspaceIcon name="settings" /></button>

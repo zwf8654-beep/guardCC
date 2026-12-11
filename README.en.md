@@ -1,6 +1,6 @@
-# guardCC
+# 海外集中guard-CC
 
-A desktop edition based on [EnvGuardCC v0.3.4](https://github.com/AACS111/EnvGuardCC/releases/tag/v0.3.4). Updates use [guardCC Releases](https://github.com/zwf8654-beep/guardCC/releases). The screenshots below show the upstream edition.
+A desktop edition based on [EnvGuardCC v0.3.4](https://github.com/AACS111/EnvGuardCC/releases/tag/v0.3.4). The workspace on the main branch uses a deep-blue palette with cyan controls and an orange Claude mascot orbiting the Earth at night. [Watch the eight-second preview](https://github.com/zwf8654-beep/guardCC/blob/16f4cc7a1f1c5e91be790516e777b60bc4ee38b4/deep-orbit-preview.mp4)
 
 A Claude runtime environment inspection and protection workspace with browser and client diagnostics, protection settings, and before-and-after comparisons.
 
@@ -8,7 +8,7 @@ A Claude runtime environment inspection and protection workspace with browser an
 
 ## Download
 
-Windows and macOS packages will be available on [guardCC Releases](https://github.com/zwf8654-beep/guardCC/releases) after publication.
+The published v0.3.6 Windows and macOS packages use the earlier light theme. [GitHub Releases](https://github.com/zwf8654-beep/guardCC/releases)
 
 Run the installer directly, or extract the entire portable package and launch guardCC.exe with its accompanying files. Both packages include Node.js. Windows also needs system WebView2; the installer downloads it when missing, while portable users must install it first. The installer is not code-signed.
 
@@ -23,7 +23,7 @@ The screenshots below show the Chinese workspace shared by desktop and local web
 
 Review browser and client indicators, network exit details, protection settings, and anomalies.
 
-![EnvGuardCC overview](docs/images/envguardcc-overview.jpg)
+![Deep-blue workspace overview with sample data](docs/images/deep-orbit-dashboard.png)
 
 ### Checks
 

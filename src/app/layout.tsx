@@ -5,8 +5,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://github.com/zwf8654-beep/guardCC"),
   title: {
-    default: "guardCC",
-    template: "%s｜guardCC",
+    default: "海外集中guard-CC",
+    template: "%s｜海外集中guard-CC",
   },
   description: "独家 AI 环境指纹引擎，综合扫描 Claude 运行环境、地区画像与账号风险",
   alternates: {
@@ -21,14 +21,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://github.com/zwf8654-beep/guardCC",
-    siteName: "guardCC",
-    title: "guardCC · 环境检测",
+    siteName: "海外集中guard-CC",
+    title: "海外集中guard-CC · 环境检测",
     description: "独家 AI 环境指纹引擎，综合扫描 Claude 运行环境、地区画像与账号风险",
     locale: "zh_CN",
   },
   twitter: {
     card: "summary_large_image",
-    title: "guardCC · 环境检测",
+    title: "海外集中guard-CC · 环境检测",
     description: "独家 AI 环境指纹引擎，综合扫描 Claude 运行环境、地区画像与账号风险",
   },
   robots: {

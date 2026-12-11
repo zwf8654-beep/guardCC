@@ -63,13 +63,13 @@ export function DocumentationDialog({ locale, onClose }: { locale: LocaleCode; o
     onPointerDown={event => { backdropPointerDown.current = isDialogBackdropEvent(event); }}
     onClick={event => { if (backdropPointerDown.current && isDialogBackdropEvent(event)) onClose(); backdropPointerDown.current = false; }}>
     <header className="repair-dialog__header">
-      <div><h2 id="workspace-docs-title"><WorkspaceIcon name="document" />{text('使用文档', 'Documentation')}</h2><p id="workspace-docs-description">{text('从检测到保护，快速了解 guardCC', 'From checks to protection: a quick guide to guardCC')}</p></div>
+      <div><h2 id="workspace-docs-title"><WorkspaceIcon name="document" />{text('使用文档', 'Documentation')}</h2><p id="workspace-docs-description">{text('从检测到保护，快速了解 海外集中guard-CC', 'From checks to protection: a quick guide to 海外集中guard-CC')}</p></div>
       <button type="button" className="repair-button repair-button--quiet" onClick={onClose} aria-label={text('关闭使用文档', 'Close documentation')}>×</button>
     </header>
     <div className="repair-dialog__body workspace-docs__body">
       <section className="workspace-docs__intro">
         <h3>{text('在本机检查并整理 Claude 的环境画像', 'Inspect and align your Claude environment locally')}</h3>
-        <p>{text('guardCC 是一个开源、本地运行的 Claude 环境自查与保护工具。它对照目标地区检查浏览器和 Claude 客户端暴露的信号——时区、语言、区域、字体、出口 IP 等——给出加权得分、判定依据和可处理的异常；需要时可以应用可回滚的环境保护，并用受管浏览器访问 Claude。', 'guardCC is an open-source, local-first checker and protection tool for Claude environments. It compares the signals exposed by your browser and Claude client — timezone, language, region, fonts, exit IP and more — against a target region, showing weighted scores, evidence and actionable issues. When needed, it applies reversible protection and opens Claude in a managed browser.')}</p>
+        <p>{text('海外集中guard-CC 是一个开源、本地运行的 Claude 环境自查与保护工具。它对照目标地区检查浏览器和 Claude 客户端暴露的信号——时区、语言、区域、字体、出口 IP 等——给出加权得分、判定依据和可处理的异常；需要时可以应用可回滚的环境保护，并用受管浏览器访问 Claude。', '海外集中guard-CC is an open-source, local-first checker and protection tool for Claude environments. It compares the signals exposed by your browser and Claude client — timezone, language, region, fonts, exit IP and more — against a target region, showing weighted scores, evidence and actionable issues. When needed, it applies reversible protection and opens Claude in a managed browser.')}</p>
         <div className="workspace-docs__chips"><span className="workspace-docs__chip">{text('开源 · MIT', 'Open source · MIT')}</span><span className="workspace-docs__chip">{text('本地运行', 'Local-first')}</span><span className="workspace-docs__chip">{text('可回滚保护', 'Reversible protection')}</span></div>
         <p className="workspace-docs__hint">{text('得分只用于自查，不等于封禁概率；本项目不提供账号、订阅或代理节点。', 'Scores are for self-checking only, not a ban probability. The project provides no accounts, subscriptions or proxy nodes.')}</p>
       </section>

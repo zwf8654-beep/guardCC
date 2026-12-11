@@ -19,7 +19,7 @@ async function desktopRequest(token?: string, standard = false, forceRestart = f
     if (value.code) err.code = value.code;
     throw err;
   }
-  if (value.version !== 1 || !['opened', 'idle', 'starting', 'running', 'exited', 'failed'].includes(value.state)) throw new Error('本机助手版本不支持启动 Claude，请重启 guardCC。 / Restart guardCC to update the local service.');
+  if (value.version !== 1 || !['opened', 'idle', 'starting', 'running', 'exited', 'failed'].includes(value.state)) throw new Error('本机助手版本不支持启动 Claude，请重启 海外集中guard-CC。 / Restart 海外集中guard-CC to update the local service.');
   return value;
 }
 
@@ -80,18 +80,18 @@ export function ClaudeDesktopLaunch({ locale, connected, protectionEnabled }: { 
   const detail = !connected ? text('请先连接本机服务。', 'Connect the local service first.')
     : !protectionEnabled ? text('请先开启虚拟网卡和环境防护。', 'Enable TUN and environment protection first.')
     : starting ? text('正在启动 Claude 桌面客户端…', 'Starting Claude desktop…')
-    : running ? count ? text(`客户端运行中，guardCC 已转发 ${count} 条连接。`, `Client running. guardCC forwarded ${count} connections.`) : text('客户端进程已启动，尚未收到网关连接。', 'Client process started. No gateway connection received yet.')
+    : running ? count ? text(`客户端运行中，海外集中guard-CC 已转发 ${count} 条连接。`, `Client running. 海外集中guard-CC forwarded ${count} connections.`) : text('客户端进程已启动，尚未收到网关连接。', 'Client process started. No gateway connection received yet.')
     : status?.state === 'opened' ? text('已请求普通打开；客户端保护及网络路径尚未验证。', 'Open requested; client protection and routing are unverified.')
     : status?.state === 'exited' ? text('启动进程已退出，可重新启动。', 'The launch process exited. You can start again.')
     : text('点击打开 Claude 桌面客户端。', 'Open the Claude desktop client.');
   const failure = error || readError || status?.error || (running && last?.state === 'failed' ? text('最近一次连接失败：', 'Last connection failed: ') + last.error : '');
-  const title = [detail, failure, standard ? text('普通打开已安装的 Claude，不注入代理或修改个人资料。', 'Open installed Claude normally without changing its profile or proxy.') : text('通过 guardCC 代理启动，对齐出口语言与环境。', 'Starts through the guardCC managed launcher aligned with exit locale.')].filter(Boolean).join('\n');
+  const title = [detail, failure, standard ? text('普通打开已安装的 Claude，不注入代理或修改个人资料。', 'Open installed Claude normally without changing its profile or proxy.') : text('通过 海外集中guard-CC 代理启动，对齐出口语言与环境。', 'Starts through the 海外集中guard-CC managed launcher aligned with exit locale.')].filter(Boolean).join('\n');
   return <>
     <button type="button" className="repair-button" disabled={!connected || !protectionEnabled || starting || running} aria-busy={starting} aria-describedby="claude-launch-status" title={title} onClick={() => void launch(false)}>{starting ? text('启动中…', 'Starting…') : running ? text('Claude 已启动', 'Claude started') : standard ? text('普通打开 Claude', 'Open Claude normally') : text('Claude 启动', 'Launch Claude')}</button>
     <span id="claude-launch-status" className="sr-only" role="status">{detail}</span>
     {confirmTakeover && connected && (
       <div className="workspace-takeover-prompt" role="alert">
-        <span>{text('检测到已有非受管 Claude 桌面端正在运行，是否先关闭当前桌面端并改由 guardCC 受管重启？', 'An unmanaged Claude Desktop is already running. Close it and relaunch under guardCC?')}</span>
+        <span>{text('检测到已有非受管 Claude 桌面端正在运行，是否先关闭当前桌面端并改由 海外集中guard-CC 受管重启？', 'An unmanaged Claude Desktop is already running. Close it and relaunch under 海外集中guard-CC?')}</span>
         <div className="workspace-takeover-actions">
           <button type="button" className="repair-button repair-button--primary" disabled={starting} onClick={() => void launch(true)}>
             {text('一键关闭并受管重启', 'Close & relaunch managed')}

@@ -260,7 +260,7 @@ fn quit(app: &tauri::AppHandle, backend: Arc<Backend>) {
     backend.note("收到退出请求，开始恢复配置。");
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.set_enabled(false);
-        let _ = window.set_title("guardCC · 正在自动恢复配置…");
+        let _ = window.set_title("海外集中guard-CC · 正在自动恢复配置…");
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -315,7 +315,7 @@ fn native(
                 .filter_map(Value::as_str)
                 .collect::<Vec<_>>()
                 .join("\n");
-            Ok(json!(app.dialog().message(format!("完全清理本机全部 Claude 相关数据？\n\n将清除下列位置的登录状态、Cookie（含 Stripe 支付痕迹）、本地存储、缓存、设置、MCP 配置、Claude Code 凭据与会话数据：\n• Claude 桌面客户端与 guardCC 受管浏览器\n• Claude Code 本地目录（~/.claude、~/.claude.json 等）与系统凭据\n• 本机常规浏览器中的 Claude / Anthropic / Stripe 站点数据（保留书签、密码与历史记录）\n\n文件与目录将移至系统废纸篓/回收站，未清空前仍可恢复；浏览器站点 Cookie 与系统凭据将被直接删除。不会修改设备硬件标识。\n\n{detail}"))
+            Ok(json!(app.dialog().message(format!("完全清理本机全部 Claude 相关数据？\n\n将清除下列位置的登录状态、Cookie（含 Stripe 支付痕迹）、本地存储、缓存、设置、MCP 配置、Claude Code 凭据与会话数据：\n• Claude 桌面客户端与 海外集中guard-CC 受管浏览器\n• Claude Code 本地目录（~/.claude、~/.claude.json 等）与系统凭据\n• 本机常规浏览器中的 Claude / Anthropic / Stripe 站点数据（保留书签、密码与历史记录）\n\n文件与目录将移至系统废纸篓/回收站，未清空前仍可恢复；浏览器站点 Cookie 与系统凭据将被直接删除。不会修改设备硬件标识。\n\n{detail}"))
                 .title("Claude 完全清理").kind(MessageDialogKind::Warning)
                 .buttons(MessageDialogButtons::OkCancelCustom("完全清理".into(), "取消".into())).blocking_show()))
         }
@@ -503,7 +503,7 @@ fn start(app: &tauri::AppHandle, backend: Arc<Backend>) -> Result<(), Box<dyn st
             app_reader
                 .dialog()
                 .message(message)
-                .title("guardCC 后台已退出")
+                .title("海外集中guard-CC 后台已退出")
                 .kind(MessageDialogKind::Error)
                 .show(|_| {});
         }
@@ -532,7 +532,7 @@ fn start(app: &tauri::AppHandle, backend: Arc<Backend>) -> Result<(), Box<dyn st
             "main",
             WebviewUrl::External(origin().parse().unwrap()),
         )
-        .title("guardCC")
+        .title("海外集中guard-CC")
         .inner_size(1440.0, 1000.0)
         .min_inner_size(420.0, 640.0)
         .visible(false)
@@ -641,7 +641,7 @@ fn startup_error(app: &tauri::AppHandle, backend: Arc<Backend>, error: String) {
                 site_port(),
                 backend.log_hint()
             ))
-            .title("guardCC 启动失败")
+            .title("海外集中guard-CC 启动失败")
             .kind(MessageDialogKind::Error)
             .show(move |_| app_exit.exit(1));
     });
@@ -710,7 +710,7 @@ pub fn run() {
             let tray_backend = setup_backend.clone();
             let tray = TrayIconBuilder::new()
                 .icon(app.default_window_icon().unwrap().clone())
-                .tooltip("guardCC")
+                .tooltip("海外集中guard-CC")
                 .menu(&menu)
                 .on_menu_event(move |app, event| match event.id.as_ref() {
                     "show" => show(app),
@@ -768,7 +768,7 @@ pub fn run() {
             }
         })
         .build(context)
-        .expect("无法初始化 guardCC");
+        .expect("无法初始化 海外集中guard-CC");
     app.run(move |app, event| match event {
         tauri::RunEvent::ExitRequested { api, .. } if !backend.quitting.load(Ordering::SeqCst) => {
             api.prevent_exit();

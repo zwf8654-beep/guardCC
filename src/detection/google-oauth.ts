@@ -84,7 +84,7 @@ export const GOOGLE_PROFILE_FIELDS: GoogleFieldMeta[] = [
     key: "sub",
     labelZh: "Google 唯一账号 ID (sub)",
     labelEn: "Google unique user ID (sub)",
-    descriptionZh: "跨登录稳定的唯一用户标识，用于绑定 guardCC / Claude 账号。",
+    descriptionZh: "跨登录稳定的唯一用户标识，用于绑定 海外集中guard-CC / Claude 账号。",
     descriptionEn: "Stable unique identifier used to bind your Google account.",
   },
   {

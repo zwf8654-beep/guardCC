@@ -142,8 +142,8 @@ export function GoogleAccountDialog({ locale, connected, initialSnapshot = null,
           onUpdatedRef.current?.(latest);
           if (latest.flow.status === "succeeded") {
             setNotice(zh
-              ? "已完成 Google 同意授权并登录 guardCC，下方已展示 Google 返回的全部字段。"
-              : "Google consent completed and signed into guardCC. All returned fields are shown below.");
+              ? "已完成 Google 同意授权并登录 海外集中guard-CC，下方已展示 Google 返回的全部字段。"
+              : "Google consent completed and signed into 海外集中guard-CC. All returned fields are shown below.");
           } else if (latest.flow.status === "cancelled" || latest.flow.status === "error") {
             setError(latest.flow.error || (zh ? "Google 授权未完成。" : "Google authorization did not complete."));
           }
@@ -226,7 +226,7 @@ export function GoogleAccountDialog({ locale, connected, initialSnapshot = null,
     try {
       const next = await logoutGoogleOAuth();
       applySnapshot(next, false);
-      setNotice(text("已退出 guardCC Google 账号并清除本机记录。", "Signed out and cleared local Google account data."));
+      setNotice(text("已退出 海外集中guard-CC Google 账号并清除本机记录。", "Signed out and cleared local Google account data."));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
@@ -293,7 +293,7 @@ export function GoogleAccountDialog({ locale, connected, initialSnapshot = null,
         <h2 id="google-oauth-title">{text("Google 账号注册 / 登录与授权自查", "Google Sign-In & OAuth Inspector")}</h2>
         <p id="google-oauth-desc" className="repair-caption">
           {text(
-            "使用与 Claude「Continue with Google」相同的 openid / email / profile 同意流程登录 guardCC，并透明展示 Google 实际返回的每一项信息。",
+            "使用与 Claude「Continue with Google」相同的 openid / email / profile 同意流程登录 海外集中guard-CC，并透明展示 Google 实际返回的每一项信息。",
             "Uses the same openid / email / profile Google consent flow as Claude's “Continue with Google” to sign in locally and show every field returned by Google."
           )}
         </p>
@@ -312,7 +312,7 @@ export function GoogleAccountDialog({ locale, connected, initialSnapshot = null,
 
       <section className="google-oauth-card" aria-labelledby="google-oauth-account-heading">
         <div className="workspace-section-heading">
-          <h3 id="google-oauth-account-heading">{text("guardCC 本机账号", "Local guardCC Account")}</h3>
+          <h3 id="google-oauth-account-heading">{text("海外集中guard-CC 本机账号", "Local 海外集中guard-CC Account")}</h3>
           <span className="netcore-pill" data-tone={account ? "ok" : "muted"}>
             {account ? text("已通过 Google 登录", "Signed in with Google") : text("未登录", "Not signed in")}
           </span>
@@ -339,7 +339,7 @@ export function GoogleAccountDialog({ locale, connected, initialSnapshot = null,
         ) : (
           <p className="google-oauth-meta">
             {text(
-              "点击下方按钮将跳转至 Google 官方同意页（请求范围：openid email profile）。同意后仅在本机保存你的 guardCC 账号资料与本次返回信息，不上传至任何第三方服务器，也不落盘访问令牌。",
+              "点击下方按钮将跳转至 Google 官方同意页（请求范围：openid email profile）。同意后仅在本机保存你的 海外集中guard-CC 账号资料与本次返回信息，不上传至任何第三方服务器，也不落盘访问令牌。",
               "Selecting the button below opens Google's official consent screen (scopes: openid email profile). Your account profile is stored locally only; access tokens are never written to disk."
             )}
           </p>

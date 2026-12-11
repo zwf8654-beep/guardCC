@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   if (!locale) return {};
   const copy = messages[locale];
   return {
-    title: { absolute: "guardCC" },
+    title: { absolute: "海外集中guard-CC" },
     description: copy.hero.subtitle,
     alternates: { canonical: `/${slug}` },
   };

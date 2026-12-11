@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Detector } from "@/components/detector/Detector";
 import type { LocaleCode } from "@/i18n/messages";
-export const metadata: Metadata = { title: { absolute: "guardCC" }, description: "环境检测、模拟保护与配置对比" };
+export const metadata: Metadata = { title: { absolute: "海外集中guard-CC" }, description: "环境检测、模拟保护与配置对比" };
 export function HomeContent({ locale = "zh" }: { locale?: LocaleCode }) {
   return <main className="check-workspace"><Detector locale={locale} /></main>;
 }
