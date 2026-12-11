@@ -5,6 +5,14 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { LocaleCode } from '@/i18n/messages';
 import type { BrowserCloakExecution } from '@/detection/environment-runtime';
 
+import { createNightEarth } from './night-earth';
+
+const GLOBE_WIDTH = 408;
+const GLOBE_HEIGHT = 196;
+const HOME_ROTATION = -1.85;
+const HOME_TILT = 0.54;
+const START_ORBIT = 2.84;
+
 function subscribeMotion(listener: () => void) {
   const media = window.matchMedia('(prefers-reduced-motion: reduce)');
   media.addEventListener('change', listener);
@@ -101,21 +109,12 @@ function formatUtcOffset(timeZone: string | null): string {
   }
 }
 
-// 预计算斐波那契球面点阵，避免每次渲染重复生成。
-const SPHERE_POINTS = Array.from({ length: 240 }, (_, i) => {
-  const y = 1 - (i / 239) * 2;
-  const r = Math.sqrt(Math.max(0, 1 - y * y));
-  const theta = Math.PI * (3 - Math.sqrt(5)) * i;
-  return { x: Math.cos(theta) * r, y, z: Math.sin(theta) * r };
-});
-
-function easeInOutCubic(x: number): number {
-  return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
-}
+// A fixed star field stays still when the globe is dragged.
+const STARS = Array.from({ length: 64 }, (_, i) => ({
+  x: (((i + 13) * 73) % 409) / 409,
+  y: (((i + 3) * (i + 27) * 17) % 197) / 197,
+  radius: i % 9 === 0 ? 0.95 : 0.45,
+}));
 
 type CrabDrawOptions = {
   alpha?: number;
@@ -141,8 +140,8 @@ function drawClaudeCrab(
   const ox = x - 6 * p;
   const oy = y - 3.5 * p;
 
-  const bodyColor = '#d97757';
-  const hiColor = '#ea987a';
+  const bodyColor = '#f19064';
+  const hiColor = '#ffc19b';
   const darkColor = '#b85839';
   const eyeColor = '#1a1614';
 
@@ -156,7 +155,7 @@ function drawClaudeCrab(
   rect(2, 0, 8, 0.7, hiColor);
   rect(2, 4.3, 8, 0.7, darkColor);
 
-  // 两侧小钳/手臂（进入球内时略微抬起）
+  // 两侧小钳/手臂（防护开启时略微抬起）
   const armRow = 2 - armsUp * 0.65;
   rect(0, armRow, 2, 1.3, bodyColor);
   rect(10, armRow, 2, 1.3, bodyColor);
@@ -258,8 +257,8 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
   const stateRef = useRef({
     active,
     motion,
-    rotY: 0.55,
-    tiltX: 0.26,
+    rotY: HOME_ROTATION,
+    tiltX: HOME_TILT,
     velY: 0,
     velX: 0,
     hoverX: 0,
@@ -272,7 +271,7 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
     mix: active ? 1 : 0,
     burst: 0,
     phase: 0,
-    orbitAng: 2.35,
+    orbitAng: START_ORBIT,
     destXYZ: toUnitXYZ(resolveCoords(targetTimezone, exitCountryCode)),
     originXYZ: toUnitXYZ({ lat: 31.23, lon: 121.47 }),
   });
@@ -281,6 +280,7 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
     const s = stateRef.current;
     s.active = active;
     s.motion = motion;
+    if (!motion) s.orbitAng = START_ORBIT;
     s.destXYZ = toUnitXYZ(resolveCoords(targetTimezone, exitCountryCode));
     try {
       const localZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -299,17 +299,19 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const W = 216;
-    const H = 152;
+    const W = GLOBE_WIDTH;
+    const H = GLOBE_HEIGHT;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = W * dpr;
     canvas.height = H * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const R = 52;
+    const R = 82;
     const cx = W / 2;
     const cy = H / 2 - 2;
     let rafId = 0;
+    let previousTime = 0;
+    const earth = createNightEarth(Math.round(R * 2 * dpr), () => scheduleFrame());
 
     const rotYFn = (p: { x: number; y: number; z: number }, a: number) => {
       const c = Math.cos(a);
@@ -366,22 +368,27 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
       }
     };
 
-    const renderFrame = () => {
+    const renderFrame = (time: number) => {
       rafId = 0;
       const s = stateRef.current;
+      // Limit the dashboard to 30 fps and clamp the first step after resuming.
+      const elapsed = time - previousTime;
+      if (s.motion && elapsed < 32) { scheduleFrame(); return; }
+      const dt = Math.min(elapsed / 1000, 0.05);
+      previousTime = time;
       if (s.motion) {
-        s.phase += 0.016;
-        s.orbitAng = (s.orbitAng + 0.0135) % (Math.PI * 2);
+        s.phase += dt;
+        s.orbitAng = (s.orbitAng + dt * 0.78) % (Math.PI * 2);
       }
 
       if (!s.dragging) {
         if (s.motion) {
-          s.rotY += s.velY + (s.active ? 0.005 : 0.0012);
+          s.rotY += s.velY + dt * (s.active ? 0.037 : 0.025);
           s.tiltX += s.velX;
           s.velY *= 0.93;
           s.velX *= 0.9;
           // 轻微回弹至舒适倾角，悬停时向鼠标微倾
-          const targetTilt = 0.26 + (s.hovering ? s.hoverY * 0.18 : 0);
+          const targetTilt = HOME_TILT + (s.hovering ? s.hoverY * 0.18 : 0);
           if (Math.abs(s.velX) < 0.002) {
             s.tiltX += (targetTilt - s.tiltX) * 0.04;
           }
@@ -395,172 +402,90 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
       if (s.burst > 0) s.burst = s.motion ? Math.max(0, s.burst - 0.025) : 0;
 
       const mix = s.mix;
-      const emix = easeInOutCubic(mix);
       const effectiveRotY = s.rotY + (s.hovering && !s.dragging ? s.hoverX * 0.16 : 0);
       const project = (p: { x: number; y: number; z: number }, scale = R) => {
         const q = rotXFn(rotYFn(p, effectiveRotY), s.tiltX);
         return { sx: cx + q.x * scale, sy: cy - q.y * scale, z: q.z };
       };
 
-      const orbitTiltX = 0.34 + s.tiltX * 0.3;
-      const orbitTiltZ = -0.16;
-
-      // 方向 B：关闭态沿外侧 3D 虚线轨道公转（带前后遮挡），开启态收束至球心护罩内
-      const insideX = cx + Math.sin(effectiveRotY) * 3.5;
-      const insideY = cy + (s.motion ? Math.sin(s.phase * 2.1) * 2.2 : 0) - s.tiltX * 5;
-      const orbitPt = computeOrbitPoint(s.orbitAng, R * 1.3, orbitTiltX, orbitTiltZ);
-      const crabX = lerp(orbitPt.sx, insideX, emix);
-      const crabY = lerp(orbitPt.sy, insideY, emix);
-      const depthScale = 0.78 + ((orbitPt.z + 1) / 2) * 0.3;
-      const crabScale = lerp(depthScale, 1.06, emix);
-      const crabLayer: 'back' | 'inside' | 'front' = emix > 0.52
-        ? 'inside'
-        : orbitPt.z < 0
-          ? 'back'
-          : 'front';
+      const orbitTiltX = 0.43 + s.tiltX * 0.20;
+      const orbitTiltZ = 0.24;
+      const orbitRadius = R * 1.68;
+      const orbit = computeOrbitPoint(s.orbitAng, orbitRadius, orbitTiltX, orbitTiltZ);
+      const crabScale = 1.14 + (orbit.z + 1) * 0.15;
       const crabOpts: CrabDrawOptions = {
-        alpha: lerp(0.72 + ((orbitPt.z + 1) / 2) * 0.28, 1, emix),
-        blink: s.motion && (s.phase % 4.2) > 4.06,
-        armsUp: emix,
+        alpha: 0.86 + (orbit.z + 1) * 0.07,
+        blink: s.motion && s.phase % 4.2 > 4.06,
+        armsUp: mix,
         walkPhase: s.motion ? s.phase * 4 : 0,
       };
-
       ctx.clearRect(0, 0, W, H);
-
-      // 1. 底部立体投影
-      const sh = ctx.createRadialGradient(cx, cy + R + 7, 3, cx, cy + R + 7, 42);
-      sh.addColorStop(0, 'rgba(65,55,42,0.13)');
-      sh.addColorStop(1, 'rgba(65,55,42,0)');
-      ctx.fillStyle = sh;
-      ctx.beginPath();
-      ctx.ellipse(cx, cy + R + 7, 42, 7.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // 2. 背面 3D 赤道轨道环
-      const ringBack = mix > 0.5
-        ? `rgba(66,100,81,${(0.2 * mix).toFixed(2)})`
-        : `rgba(155,91,69,${(0.32 * (1 - mix)).toFixed(2)})`;
-      drawOrbitRing(R * 1.24, orbitTiltX, orbitTiltZ, true, ringBack, 1.15, mix > 0.5 ? null : [4, 4]);
-
-      // 2.5 关闭态小螃蟹绕行至球体背面时，先绘制在球体之后
-      if (crabLayer === 'back') {
-        drawClaudeCrab(ctx, crabX, crabY, crabScale, crabOpts);
-      }
-
-      // 3. 半透明纸面球体底
-      const grad = ctx.createRadialGradient(cx - 14, cy - 16, 6, cx, cy, R);
-      grad.addColorStop(0, 'rgba(255,254,250,0.92)');
-      grad.addColorStop(1, mix > 0.5 ? 'rgba(226,232,224,0.82)' : 'rgba(232,223,216,0.86)');
-      ctx.beginPath();
-      ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.fillStyle = grad;
-      ctx.fill();
-
-      // 4. 背面半球点阵（z < 0，位于球内小螃蟹后方）
-      for (const p of SPHERE_POINTS) {
-        const pr = project(p);
-        if (pr.z >= 0) continue;
-        const depth = (pr.z + 1) / 2;
-        const alpha = 0.08 + depth * 0.22;
-        const size = 0.72 + depth * 0.7;
+      ctx.fillStyle = '#80bfea';
+      for (const star of STARS) {
         ctx.beginPath();
-        ctx.arc(pr.sx, pr.sy, size, 0, Math.PI * 2);
-        ctx.fillStyle = mix > 0.5
-          ? `rgba(66, 100, 81, ${alpha.toFixed(2)})`
-          : `rgba(145, 110, 96, ${alpha.toFixed(2)})`;
+        ctx.arc(star.x * W, star.y * H, star.radius, 0, Math.PI * 2);
         ctx.fill();
       }
+      const halo = ctx.createRadialGradient(cx, cy, R - 2, cx, cy, R + 18);
+      halo.addColorStop(0, 'rgba(28,174,255,.55)');
+      halo.addColorStop(0.22, 'rgba(24,155,255,.24)');
+      halo.addColorStop(1, 'rgba(15,98,245,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(cx - R - 18, cy - R - 18, R * 2 + 36, R * 2 + 36);
 
-      // 5. 开启态：小螃蟹收束至防护球内部核心 + 柔和保护罩玻璃反光
-      if (crabLayer === 'inside') {
-        const glassMix = Math.min(1, Math.max(0, (emix - 0.52) / 0.48));
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, R - 2, 0, Math.PI * 2);
-        ctx.clip();
+      const dash = mix > 0.5 ? null : [4, 5];
+      drawOrbitRing(R * 1.44, -0.38, -0.30, true, '#584795', 0.8, null);
+      drawOrbitRing(orbitRadius, orbitTiltX, orbitTiltZ, true, '#347da7', 1, dash);
+      if (orbit.z < 0) drawClaudeCrab(ctx, orbit.sx, orbit.sy, crabScale, crabOpts);
 
-        if (glassMix > 0.01) {
-          const aura = ctx.createRadialGradient(crabX, crabY, 2, crabX, crabY, 26);
-          aura.addColorStop(0, `rgba(66,100,81,${(0.16 * glassMix).toFixed(2)})`);
-          aura.addColorStop(1, 'rgba(66,100,81,0)');
-          ctx.fillStyle = aura;
-          ctx.beginPath();
-          ctx.arc(crabX, crabY, 26, 0, Math.PI * 2);
-          ctx.fill();
-        }
-
-        drawClaudeCrab(ctx, crabX, crabY, crabScale, crabOpts);
-
-        if (glassMix > 0.01) {
-          ctx.globalAlpha = glassMix;
-          const glass = ctx.createRadialGradient(cx - 18, cy - 20, 4, cx, cy, R);
-          glass.addColorStop(0, 'rgba(255,255,255,0.34)');
-          glass.addColorStop(0.55, 'rgba(255,254,250,0.06)');
-          glass.addColorStop(1, 'rgba(66,100,81,0.12)');
-          ctx.fillStyle = glass;
-          ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-        }
-        ctx.restore();
-      }
-
-      // 6. 正面半球点阵（z >= 0，从球内小螃蟹身前掠过，建立真实“在内部”的景深）
-      const pointerPx = cx + s.hoverX * R;
-      const pointerPy = cy + s.hoverY * R;
-      for (const p of SPHERE_POINTS) {
-        const pr = project(p);
-        if (pr.z < 0) continue;
-        const depth = (pr.z + 1) / 2;
-        let boost = 0;
-        if (s.hovering) {
-          const dist = Math.hypot(pr.sx - pointerPx, pr.sy - pointerPy);
-          if (dist < 28) boost = (1 - dist / 28) * 0.45;
-        }
-        const alpha = Math.min(0.95, 0.14 + depth * (0.46 * mix + 0.32 * (1 - mix)) + boost);
-        const size = 0.8 + depth * 1.05 + boost * 0.75;
-        ctx.beginPath();
-        ctx.arc(pr.sx, pr.sy, size, 0, Math.PI * 2);
-        ctx.fillStyle = mix > 0.5
-          ? `rgba(66, 100, 81, ${alpha.toFixed(2)})`
-          : `rgba(145, 110, 96, ${alpha.toFixed(2)})`;
-        ctx.fill();
-      }
-
-      // 7. 球体轮廓与左上角高光弧
+      // The opaque sphere occludes the mascot only on the far side of its orbit.
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, R, 0, Math.PI * 2);
-      ctx.strokeStyle = mix > 0.5 ? 'rgba(66,100,81,0.36)' : 'rgba(155,91,69,0.36)';
-      ctx.lineWidth = s.hovering ? 1.45 : 1.15;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(cx, cy, R - 4, -Math.PI * 0.78, -Math.PI * 0.48);
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-      ctx.lineWidth = 2;
-      ctx.lineCap = 'round';
-      ctx.stroke();
+      ctx.clip();
+      ctx.fillStyle = '#0a315a';
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+      const globe = earth.render(effectiveRotY, s.tiltX);
+      if (globe) ctx.drawImage(globe, cx - R, cy - R, R * 2, R * 2);
+      const atmosphere = ctx.createRadialGradient(cx, cy, R * 0.73, cx, cy, R);
+      atmosphere.addColorStop(0, 'rgba(20,149,232,0)');
+      atmosphere.addColorStop(0.86, 'rgba(16,145,232,.24)');
+      atmosphere.addColorStop(1, 'rgba(96,222,255,.82)');
+      ctx.fillStyle = atmosphere;
+      ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
       ctx.restore();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, -2.98, -0.42);
+      ctx.strokeStyle = '#99e6ff';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
 
-      // 8. 开启态：3D 抛物线大圆光弧
+      // In the active state the route and moving light follow the same great-circle arc.
       if (mix > 0.04) {
         const steps = 36;
         const drawSteps = Math.max(2, Math.floor(steps * mix));
-        ctx.save();
-        ctx.beginPath();
-        for (let i = 0; i <= drawSteps; i++) {
-          const u = i / steps;
+        const routePoint = (u: number) => {
           const lx = s.originXYZ.x * (1 - u) + s.destXYZ.x * u;
           const ly = s.originXYZ.y * (1 - u) + s.destXYZ.y * u;
           const lz = s.originXYZ.z * (1 - u) + s.destXYZ.z * u;
           const len = Math.hypot(lx, ly, lz) || 1;
-          const lift = 1 + Math.sin(u * Math.PI) * 0.34;
-          const pr = project({ x: (lx / len) * lift, y: (ly / len) * lift, z: (lz / len) * lift });
-          if (i === 0) ctx.moveTo(pr.sx, pr.sy);
+          const lift = 1 + Math.sin(u * Math.PI) * 0.13;
+          return project({ x: lx / len, y: ly / len, z: lz / len }, R * lift);
+        };
+        const isVisible = (p: ReturnType<typeof routePoint>) => p.z >= 0 || Math.hypot(p.sx - cx, p.sy - cy) > R;
+        ctx.save();
+        ctx.beginPath();
+        let segmentOpen = false;
+        for (let i = 0; i <= drawSteps; i++) {
+          const pr = routePoint(i / steps);
+          if (!isVisible(pr)) { segmentOpen = false; continue; }
+          if (!segmentOpen) ctx.moveTo(pr.sx, pr.sy);
           else ctx.lineTo(pr.sx, pr.sy);
+          segmentOpen = true;
         }
         const aGrad = ctx.createLinearGradient(cx - 40, cy + 20, cx + 40, cy - 30);
-        aGrad.addColorStop(0, '#9b5b45');
-        aGrad.addColorStop(1, '#426451');
+        aGrad.addColorStop(0, '#aa8bff');
+        aGrad.addColorStop(1, '#45dfea');
         ctx.strokeStyle = aGrad;
         ctx.lineWidth = 2.15;
         ctx.lineCap = 'round';
@@ -569,53 +494,30 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
 
         if (s.motion) {
           const u = (s.phase * 0.42) % 1;
-          if (u < mix) {
-            const lx = s.originXYZ.x * (1 - u) + s.destXYZ.x * u;
-            const ly = s.originXYZ.y * (1 - u) + s.destXYZ.y * u;
-            const lz = s.originXYZ.z * (1 - u) + s.destXYZ.z * u;
-            const len = Math.hypot(lx, ly, lz) || 1;
-            const lift = 1 + Math.sin(u * Math.PI) * 0.34;
-            const pr = project({ x: (lx / len) * lift, y: (ly / len) * lift, z: (lz / len) * lift });
+          const pr = routePoint(u);
+          if (u < mix && isVisible(pr)) {
             ctx.beginPath();
             ctx.arc(pr.sx, pr.sy, 3.2, 0, Math.PI * 2);
             ctx.fillStyle = '#fffefa';
             ctx.fill();
-            ctx.strokeStyle = '#426451';
+            ctx.strokeStyle = '#45dfea';
             ctx.lineWidth = 1.45;
             ctx.stroke();
           }
         }
       }
 
-      // 9. 前面 3D 赤道轨道环
-      const ringFront = mix > 0.5
-        ? `rgba(66,100,81,${(0.36 * mix).toFixed(2)})`
-        : `rgba(155,91,69,${(0.72 * (1 - mix)).toFixed(2)})`;
-      drawOrbitRing(R * 1.24, orbitTiltX, orbitTiltZ, false, ringFront, mix > 0.5 ? 1.15 : 1.6, mix > 0.5 ? null : [5, 4]);
+      drawOrbitRing(R * 1.44, -0.38, -0.30, false, 'rgba(154,135,255,.44)', 0.8, null);
+      drawOrbitRing(orbitRadius, orbitTiltX, orbitTiltZ, false, mix > 0.5 ? '#49deff' : '#70a2be', 1.1, dash);
 
-      // 10. 关闭态：球心柔和防误连虚线阻断环
-      if (mix < 0.85) {
-        const lockA = (1 - mix) * 0.65;
-        const pulse = s.motion ? 0.92 + Math.sin(s.phase * 2.2) * 0.08 : 1;
-        ctx.save();
-        ctx.globalAlpha = lockA;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 16 * pulse + s.burst * 8, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(155,91,69,0.55)';
-        ctx.setLineDash([3, 3]);
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 11. 目标落点定位涟漪 + 点击脉冲波纹
+      // 目标落点定位涟漪与点击脉冲。
       const dPr = project(s.destXYZ);
-      if (mix > 0.5 && dPr.z > -0.25) {
+      if (mix > 0.5 && dPr.z >= 0) {
         if (s.motion) {
           const rip = (s.phase * 0.7) % 1;
           ctx.beginPath();
           ctx.arc(dPr.sx, dPr.sy, 4 + rip * 12, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(66,100,81,${((1 - rip) * 0.65 * mix).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(69,223,234,${((1 - rip) * 0.65 * mix).toFixed(2)})`;
           ctx.lineWidth = 1.2;
           ctx.stroke();
         }
@@ -623,29 +525,22 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
           const br = 5 + (1 - s.burst) * 22;
           ctx.beginPath();
           ctx.arc(dPr.sx, dPr.sy, br, 0, Math.PI * 2);
-          ctx.strokeStyle = `rgba(66,100,81,${(s.burst * 0.85).toFixed(2)})`;
+          ctx.strokeStyle = `rgba(69,223,234,${(s.burst * 0.85).toFixed(2)})`;
           ctx.lineWidth = 1.5;
           ctx.stroke();
         }
         ctx.beginPath();
         ctx.arc(dPr.sx, dPr.sy, 3.6, 0, Math.PI * 2);
-        ctx.fillStyle = '#426451';
+        ctx.fillStyle = '#45dfea';
         ctx.fill();
         ctx.strokeStyle = '#fffefa';
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
 
-      // 12. 关闭态小螃蟹绕行至球体前方时，绘制在最前层
-      if (crabLayer === 'front') {
-        drawClaudeCrab(ctx, crabX, crabY, crabScale, crabOpts);
-      }
+      if (orbit.z >= 0) drawClaudeCrab(ctx, orbit.sx, orbit.sy, crabScale, crabOpts);
 
-      if (
-        s.motion ||
-        s.dragging ||
-        (s.motion && (Math.abs(s.velY) > 0.0005 || Math.abs(s.velX) > 0.0005 || s.burst > 0))
-      ) {
+      if (s.motion) {
         scheduleFrame();
       }
     };
@@ -654,6 +549,7 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
     scheduleFrame();
     return () => {
       scheduleFrameRef.current = null;
+      earth.dispose();
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
     };
   }, []);
@@ -719,8 +615,8 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
 
   const handleDoubleClick = () => {
     const s = stateRef.current;
-    s.rotY = 0.55;
-    s.tiltX = 0.26;
+    s.rotY = HOME_ROTATION;
+    s.tiltX = HOME_TILT;
     s.velY = 0;
     s.velX = 0;
     if (s.motion) s.burst = 1;
@@ -755,9 +651,9 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
       aria-label={
         active
           ? timezoneMismatch
-            ? text('环境防护 3D 经纬球：防护运行中，Claude 图标位于防护球内部，系统时区待对齐，支持鼠标拖拽旋转', 'Environment protection 3D globe: active, Claude icon protected inside the globe, system timezone mismatch; drag to rotate')
-            : text('环境防护 3D 经纬球：防护运行中，Claude 图标位于防护球内部，已同步目标时区与外部出口，支持鼠标拖拽旋转', 'Environment protection 3D globe: active, Claude icon protected inside the globe, synced to target timezone and exit; drag to rotate')
-          : text(`环境防护 3D 经纬球：防护未开启，Claude 图标位于外轨待机，${guardLabel}，支持鼠标拖拽旋转`, `Environment protection 3D globe: inactive, Claude icon orbiting outside, ${guardLabel}; drag to rotate`)
+            ? text('环境防护 3D 经纬球：防护运行中，Claude 小人沿实线绕地球运行，系统时区待对齐，支持鼠标拖拽旋转', 'Environment protection 3D globe: active, Claude mascot on its solid orbit, system timezone mismatch; drag to rotate')
+            : text('环境防护 3D 经纬球：防护运行中，Claude 小人沿实线绕地球运行，已同步目标时区与外部出口，支持鼠标拖拽旋转', 'Environment protection 3D globe: active, Claude mascot on its solid orbit, synced to target timezone and exit; drag to rotate')
+          : text(`环境防护 3D 经纬球：防护未开启，Claude 小人位于虚线环绕轨道，${guardLabel}，支持鼠标拖拽旋转`, `Environment protection 3D globe: inactive, Claude icon orbiting outside, ${guardLabel}; drag to rotate`)
       }
     >
       <div className="gflow-row">
@@ -766,8 +662,8 @@ export function ProtectionFlow(props: ProtectionFlowProps) {
             ref={canvasRef}
             className="gflow-canvas"
             data-dragging={dragging}
-            width={216}
-            height={152}
+            width={GLOBE_WIDTH}
+            height={GLOBE_HEIGHT}
             title={text('拖拽旋转 3D 地球 · 单击脉冲定位 · 双击复位', 'Drag to rotate 3D globe · click to ping · double-click to reset')}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
