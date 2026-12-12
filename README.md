@@ -29,7 +29,7 @@
 
 ## 下载安装
 
-已发布的 **v0.3.6** 安装包使用原来的浅色界面。Windows 和 macOS 安装包见 [GitHub Releases](https://github.com/zwf8654-beep/guardCC/releases)。
+主分支基于 **v0.3.6** 更新外观。Windows 工作台、窗口标题和程序属性中的产品名称均为「海外集中guard-CC」，可执行文件名为 `guardCC.exe`。已发布的 v0.3.6 安装包仍使用原来的浅色界面。[GitHub Releases](https://github.com/zwf8654-beep/guardCC/releases)
 
 - **Windows**：运行安装器，或完整解压便携包后运行 `guardCC.exe`，保留同目录文件。需要系统 WebView2；安装器会在缺失时联网安装，便携版需自行准备。安装包尚未进行代码签名。
 - **macOS**：打开 DMG，将应用拖入 Applications，再从“应用程序”启动。当前采用 ad-hoc 签名，尚未进行 Developer ID 签名和公证；首次打开可能需要在“系统设置 → 隐私与安全性”中允许。
