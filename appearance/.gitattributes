@@ -1,0 +1,4 @@
+*.sh text eol=lf
+*.applescript text eol=lf
+*.css -text
+*.webp binary

@@ -1,0 +1,40 @@
+name: Mac appearance update
+
+on:
+  push:
+    branches: [appearance/deepblue-036]
+    paths:
+      - 'appearance/payload/**'
+      - 'appearance/mac/**'
+      - '.github/workflows/deepblue-mac.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: appearance
+      - name: Verify original release fixture
+        shell: bash
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+          curl --fail --show-error --silent --location --retry 3 -o guardCC-macOS-arm64.zip https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.6/guardCC-macOS-arm64.zip
+          echo 'ff6acd44a357efaf0a8bd6d724957c0f4e7e5f5024bd42c0a196dbc5ad12b2f1  guardCC-macOS-arm64.zip' | shasum -a 256 --check
+      - name: Build and test the Mac appearance updater
+        shell: bash
+        run: |
+          bash appearance/mac/build-dmg.sh appearance/payload "$RUNNER_TEMP/guardCC-DeepBlue-Update-macOS-arm64.dmg" "$RUNNER_TEMP/guardCC-macOS-arm64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: guardCC-DeepBlue-Update-macOS-arm64
+          path: ${{ runner.temp }}/guardCC-DeepBlue-Update-macOS-arm64.dmg
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
