@@ -8,7 +8,9 @@ A Claude runtime environment inspection and protection workspace with browser an
 
 ## Download
 
-The main branch includes the visual update for **v0.3.6**. On Windows, the workspace, window title and executable's product name all display “海外集中guard-CC”. The executable is named `guardCC.exe`. The published v0.3.6 packages still use the earlier light theme. [GitHub Releases](https://github.com/zwf8654-beep/guardCC/releases)
+**Deep-blue appearance update for existing v0.3.6 installations** · [Windows x64 (EXE)](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.6/guardCC-DeepBlue-Update-Windows-x64.exe) · [Apple silicon Mac (DMG)](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.6/guardCC-DeepBlue-Update-macOS-arm64.dmg)
+
+For a new installation, get the base app from the [v0.3.6 release](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.6) first. On Windows, quit guardCC from the system tray and choose “应用深蓝外观” in the updater. The same tool can restore the original appearance. On Mac, choose “创建深蓝版” and open “海外集中guard-CC” in your personal Applications folder. The version stays at 0.3.6 and the native window title may still read guardCC.
 
 Run the installer directly, or extract the entire portable package and launch guardCC.exe with its accompanying files. Both packages include Node.js. Windows also needs system WebView2; the installer downloads it when missing, while portable users must install it first. The installer is not code-signed.
 
