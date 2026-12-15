@@ -123,8 +123,8 @@ export function inspectClaudeProcesses(rows, { stateDir = '', managedPids = [] }
 
   const pids = unmanagedRoots.map((row) => row.pid);
   const message = zhCnDetected
-    ? '检测到非 EGCC 受管启动的 Claude Desktop（含中文语言参数 --lang=zh-CN），建议先退出后通过 guardCC 受管启动，以对齐出口地区与语言环境。'
-    : '检测到非 EGCC 受管启动的 Claude Desktop（未使用受管数据目录），建议关闭后通过 guardCC 启动。';
+    ? '检测到非 EGCC 受管启动的 Claude Desktop（含中文语言参数 --lang=zh-CN），建议先退出后通过 海外集中站guard-CC 受管启动，以对齐出口地区与语言环境。'
+    : '检测到非 EGCC 受管启动的 Claude Desktop（未使用受管数据目录），建议关闭后通过 海外集中站guard-CC 启动。';
 
   return {
     detected: true,

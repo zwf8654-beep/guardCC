@@ -206,7 +206,7 @@ async function dispatch(method, params) {
         const runningNames = [
           plan.claudeRunning ? 'Claude 桌面客户端（含后台进程）' : null,
           plan.claudeCodeRunning ? 'Claude Code' : null,
-          plan.browserRunning ? 'guardCC 受管浏览器' : null,
+          plan.browserRunning ? '海外集中站guard-CC 受管浏览器' : null,
           ...(plan.runningBrowsers || []),
         ].filter(Boolean).join('、');
         return {

@@ -150,7 +150,7 @@ test('detects exit drift, TUN drop/recovery, unmanaged desktop, high concurrency
     }
     assert.ok(!findingIds.has('tun_drops'), 'recovered TUN with 0 direct_bypass should not alarm');
     assert.ok(report.passedChecks.some((c) => c.id === 'tun_stable'));
-    assert.match(report.markdown, /# guardCC 环境健康检测与封号复盘报告/);
+    assert.match(report.markdown, /# 海外集中站guard-CC 环境健康检测与封号复盘报告/);
     assert.match(report.markdown, /高风险/);
     assert.match(report.markdown, /Stripe/);
 

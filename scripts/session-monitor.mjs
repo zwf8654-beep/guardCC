@@ -480,7 +480,7 @@ async function listClaudeDesktopDirs({
     pushDir(path.join(homeDir, '.config', 'Claude'), 'Claude Desktop (Linux)');
   }
   if (stateDir) {
-    pushDir(path.join(stateDir, 'managed-claude-desktop'), '受管桌面端 (guardCC)');
+    pushDir(path.join(stateDir, 'managed-claude-desktop'), '受管桌面端 (海外集中站guard-CC)');
   }
   return dirs;
 }
@@ -1972,8 +1972,8 @@ export function buildHealthReport(snapshot, events = []) {
       titleEn: 'Detected Claude process bypassing proxy/TUN directly to public IP',
       evidence: `监测期间共捕获 ${directBypassCount} 次绕过代理直连行为${latest ? `（最近：${latest.proto} ${latest.target}）` : ''}，真实本机出口可能已暴露。`,
       evidenceEn: `Captured ${directBypassCount} direct-bypass socket(s) outside TUN Fake-IP/local proxy${latest ? ` (latest: ${latest.proto} ${latest.target})` : ''}.`,
-      suggestion: '请立即确认代理客户端 TUN 虚拟网卡已接管系统全部流量，并保持 guardCC 防火墙 QUIC (UDP/443) 拦截规则开启，避免直连泄露。',
-      suggestionEn: 'Verify that proxy TUN mode captures all system traffic and keep guardCC firewall QUIC/guard rules active.',
+      suggestion: '请立即确认代理客户端 TUN 虚拟网卡已接管系统全部流量，并保持 海外集中站guard-CC 防火墙 QUIC (UDP/443) 拦截规则开启，避免直连泄露。',
+      suggestionEn: 'Verify that proxy TUN mode captures all system traffic and keep 海外集中站guard-CC firewall QUIC/guard rules active.',
       evidenceList: directBypassItems.length > 0
         ? directBypassItems.slice(0, 20).map(formatInterceptionEvidence)
         : directBypassEvents.slice(0, 20).map(formatEventEvidence),
@@ -2073,8 +2073,8 @@ export function buildHealthReport(snapshot, events = []) {
       titleEn: hasZhCn ? 'Unmanaged Claude Desktop currently running with --lang=zh-CN' : 'Unmanaged Claude Desktop currently running',
       evidence: `当前检测到非受管桌面端正在运行${hasZhCn ? '（含 --lang=zh-CN 语言参数）' : ''}，历史累计 ${count} 次。`,
       evidenceEn: `An unmanaged desktop instance is currently running${hasZhCn ? ' (with --lang=zh-CN flag)' : ''} (${count} total).`,
-      suggestion: '建议退出当前桌面端后通过 guardCC 的「Claude启动」打开，以对齐出口地区语言（仅作环境一致性提醒，不会单独导致封号）。',
-      suggestionEn: 'Exit Claude Desktop and relaunch through guardCC to align locale with exit region (consistency reminder only).',
+      suggestion: '建议退出当前桌面端后通过 海外集中站guard-CC 的「Claude启动」打开，以对齐出口地区语言（仅作环境一致性提醒，不会单独导致封号）。',
+      suggestionEn: 'Exit Claude Desktop and relaunch through 海外集中站guard-CC to align locale with exit region (consistency reminder only).',
       evidenceList: unmanagedEvents.slice(0, 20).map(formatEventEvidence),
     });
   } else {
@@ -2083,7 +2083,7 @@ export function buildHealthReport(snapshot, events = []) {
       ...categoryFields('desktop'),
       title: '当前未运行非受管 Claude 桌面端',
       titleEn: 'No unmanaged Claude Desktop running',
-      detail: '当前未发现绕过 guardCC 启动或携带 --lang=zh-CN 的桌面客户端进程。',
+      detail: '当前未发现绕过 海外集中站guard-CC 启动或携带 --lang=zh-CN 的桌面客户端进程。',
       detailEn: 'No unmanaged or --lang=zh-CN Claude Desktop instances are currently running.',
       evidenceList: ['当前非受管桌面端运行数为 0。'],
     });
@@ -2208,8 +2208,8 @@ export function buildHealthReport(snapshot, events = []) {
       titleEn: 'Multiple accounts detected on shared machine fingerprint',
       evidence: `在本机配置文件中累计观察到 ${accountsSeen} 个不同账号标识，存在账号关联风险。`,
       evidenceEn: `Observed ${accountsSeen} distinct account identifiers on this machine, creating cross-account linkage risk.`,
-      suggestion: '切换 Claude 账号前，请务必使用 guardCC「重置本地 Claude 数据」清理本地凭据、ant-did 与设备注册表，并配合更换独立出口 IP。',
-      suggestionEn: 'Run guardCC Claude Reset to wipe local credentials, ant-did, and device registry before switching accounts, and pair with a separate exit IP.',
+      suggestion: '切换 Claude 账号前，请务必使用 海外集中站guard-CC「重置本地 Claude 数据」清理本地凭据、ant-did 与设备注册表，并配合更换独立出口 IP。',
+      suggestionEn: 'Run 海外集中站guard-CC Claude Reset to wipe local credentials, ant-did, and device registry before switching accounts, and pair with a separate exit IP.',
       evidenceList: [
         ...identityEvidence,
         ...fingerprintEvents.slice(0, 20).map(formatEventEvidence),
@@ -2278,7 +2278,7 @@ export function buildHealthReport(snapshot, events = []) {
         ...categoryFields('history'),
         title: `Claude 历史日志中发现 ${riskEvents.length} 条风控/拒绝或限流记录`,
         titleEn: `Found ${riskEvents.length} historical risk/rejection record(s) in Claude logs`,
-        evidence: `近 ${winDays} 天 Claude 本地日志中捕获 ${riskEvents.length} 条异常记录（最近：[${formatTs(latest.at)}] ${latest.label} · ${latest.source}），无需提前安装 guardCC 即可溯源。`,
+        evidence: `近 ${winDays} 天 Claude 本地日志中捕获 ${riskEvents.length} 条异常记录（最近：[${formatTs(latest.at)}] ${latest.label} · ${latest.source}），无需提前安装 海外集中站guard-CC 即可溯源。`,
         evidenceEn: `Found ${riskEvents.length} risk/rejection event(s) in Claude local logs over the past ${winDays} days (latest: [${formatTs(latest.at)}] ${latest.labelEn || latest.label}).`,
         suggestion: '对照下方首次触发时间戳，重点排查该时间点前后的出口 IP、节点切换、支付/登录操作或高频调用，并优先使用独立住宅出口与干净指纹环境。',
         suggestionEn: 'Correlate the earliest timestamp below with exit IP changes, node switches, billing/login events, or high-frequency runs around that time.',
@@ -2319,8 +2319,8 @@ export function buildHealthReport(snapshot, events = []) {
         titleEn: 'Historical multi-account switching or shared fingerprint found in Claude files',
         evidence: `${reasons.join('；')}。即使当前只剩单号，历史残留与备份也说明本机曾发生跨账号复用同一设备指纹。`,
         evidenceEn: `Detected ${histAccounts.length} historical account(s), ${sharedMachines.length} shared machine ID(s)${claudeHistory.crossClientMismatch ? ', and cross-client account mismatch' : ''} across Claude configs/backups.`,
-        suggestion: '更换账号前务必使用 guardCC「重置本地 Claude 数据」（同时清理 ~/.claude/backups 与桌面端设备注册表），并配合独立出口 IP，避免新号连坐。',
-        suggestionEn: 'Run guardCC Claude Reset (including backups and desktop device registry) before switching accounts, and pair with a separate exit IP.',
+        suggestion: '更换账号前务必使用 海外集中站guard-CC「重置本地 Claude 数据」（同时清理 ~/.claude/backups 与桌面端设备注册表），并配合独立出口 IP，避免新号连坐。',
+        suggestionEn: 'Run 海外集中站guard-CC Claude Reset (including backups and desktop device registry) before switching accounts, and pair with a separate exit IP.',
         evidenceList: evidenceLines,
       });
     } else if (histAccounts.length === 1 && (claudeHistory.sourcesScanned?.codeBackupFiles || 0) > 0) {
@@ -2354,8 +2354,8 @@ export function buildHealthReport(snapshot, events = []) {
         titleEn: `Recorded ${netTotal} historical proxy/network/QUIC errors in Claude logs`,
         evidence: `近 ${winDays} 天客户端日志（按分钟去重后）出现 ${netTotal} 次独立网络/代理错误（${topCodes}），说明使用期间代理隧道不稳定或存在 QUIC 异常。`,
         evidenceEn: `Found ${netTotal} deduplicated network/proxy error(s) in Claude logs over the past ${winDays} days (${topCodes}).`,
-        suggestion: '检查代理客户端是否开启了自动测速切节点（url-test/fallback），建议固定单一稳定节点并启用 guardCC TUN + QUIC 防护。',
-        suggestionEn: 'Pin a single stable exit node (disable auto url-test/fallback) and keep guardCC TUN + QUIC protection active.',
+        suggestion: '检查代理客户端是否开启了自动测速切节点（url-test/fallback），建议固定单一稳定节点并启用 海外集中站guard-CC TUN + QUIC 防护。',
+        suggestionEn: 'Pin a single stable exit node (disable auto url-test/fallback) and keep 海外集中站guard-CC TUN + QUIC protection active.',
         evidenceList: (netSummary.samples || []).slice(0, 20).map((s) => `[${formatTs(s.at)}] ${s.code}（${s.source}）`),
       });
     }
@@ -2412,8 +2412,8 @@ export function buildHealthReport(snapshot, events = []) {
         titleEn: 'Historical zh-CN locale traces found in Claude config or logs',
         evidence: `在 Claude 桌面端配置或历史日志中发现 ${zhTraces.length} 处中文语言痕迹（如 ${zhTraces[0].detail}），与海外出口地区不一致。`,
         evidenceEn: `Found ${zhTraces.length} zh-CN locale trace(s) in Claude Desktop Preferences or historical logs.`,
-        suggestion: '通过 guardCC 启动受管 Claude 桌面端并对齐目标地区语言，或在清理本地数据后重新登录。',
-        suggestionEn: 'Launch Claude Desktop through guardCC to align locale with the exit region.',
+        suggestion: '通过 海外集中站guard-CC 启动受管 Claude 桌面端并对齐目标地区语言，或在清理本地数据后重新登录。',
+        suggestionEn: 'Launch Claude Desktop through 海外集中站guard-CC to align locale with the exit region.',
         evidenceList: zhTraces.slice(0, 20).map((t) => `[${formatTs(t.at)}] ${t.source}：${t.detail}`),
       });
     }
@@ -2428,7 +2428,7 @@ export function buildHealthReport(snapshot, events = []) {
         titleEn: 'Multiple active Claude Desktop profile directories detected',
         evidence: `检测到 ${activeProfiles.length} 个独立的 Claude 桌面端配置目录（${activeProfiles.map((p) => p.label).join('、')}），可能因普通版与商店 MSIX 版混装导致设备 ID 与登录态分裂。`,
         evidenceEn: `Detected ${activeProfiles.length} active Claude Desktop profile directories (${activeProfiles.map((p) => p.label).join(', ')}), which can split device IDs and login state.`,
-        suggestion: '建议只保留一种 Claude Desktop 安装方式，并使用 guardCC 清理旧目录残留。',
+        suggestion: '建议只保留一种 Claude Desktop 安装方式，并使用 海外集中站guard-CC 清理旧目录残留。',
         suggestionEn: 'Keep a single Claude Desktop installation type and clean residual profile directories.',
         evidenceList: activeProfiles.map((p) => `${p.label}：${p.dirPath}`),
       });
@@ -2451,10 +2451,10 @@ export function buildHealthReport(snapshot, events = []) {
         ...categoryFields('power'),
         title: 'Claude Desktop 已开启开机自启，存在抢跑直连风险',
         titleEn: 'Claude Desktop boot auto-start is enabled (pre-proxy leak risk)',
-        evidence: `检测到 ${bootWake.autostartEntries.length} 项 Claude 开机自启配置；电脑重启或开机时，Claude 很可能在代理客户端与 guardCC 防护就绪前抢先发出网络请求。`,
-        evidenceEn: `Detected ${bootWake.autostartEntries.length} Claude startup entry(s); Claude may send direct requests on boot before proxy/guardCC starts.`,
-        suggestion: '请在任务管理器「启动应用」或 Claude 设置中关闭 Claude 开机自启；开机后先启动代理 TUN 和 guardCC，再手动打开 Claude。',
-        suggestionEn: 'Disable Claude auto-start in Task Manager / Claude Settings; always start proxy TUN and guardCC before launching Claude.',
+        evidence: `检测到 ${bootWake.autostartEntries.length} 项 Claude 开机自启配置；电脑重启或开机时，Claude 很可能在代理客户端与 海外集中站guard-CC 防护就绪前抢先发出网络请求。`,
+        evidenceEn: `Detected ${bootWake.autostartEntries.length} Claude startup entry(s); Claude may send direct requests on boot before proxy/海外集中站guard-CC starts.`,
+        suggestion: '请在任务管理器「启动应用」或 Claude 设置中关闭 Claude 开机自启；开机后先启动代理 TUN 和 海外集中站guard-CC，再手动打开 Claude。',
+        suggestionEn: 'Disable Claude auto-start in Task Manager / Claude Settings; always start proxy TUN and 海外集中站guard-CC before launching Claude.',
         evidenceList: bootWake.autostartEntries.map((e) => `${e.source} · ${e.name}${e.value ? ` (${e.value})` : ''}`),
       });
     }
@@ -2465,15 +2465,15 @@ export function buildHealthReport(snapshot, events = []) {
         id: 'claude_started_before_guard',
         severity: 'high',
         ...categoryFields('power'),
-        title: `Claude 进程比 guardCC 防护早启动了 ${bootWake.leadSeconds} 秒`,
-        titleEn: `Claude process started ${bootWake.leadSeconds}s before guardCC protection`,
-        evidence: `检测到当前运行的 Claude 启动于 ${formatTs(bootWake.earliestClaudeStartedAt)}，早于 guardCC 防护启动时间 ${formatTs(bootWake.protectionStartedAt)}（提前 ${bootWake.leadSeconds} 秒），空窗期内可能已产生未受保护请求。`,
+        title: `Claude 进程比 海外集中站guard-CC 防护早启动了 ${bootWake.leadSeconds} 秒`,
+        titleEn: `Claude process started ${bootWake.leadSeconds}s before 海外集中站guard-CC protection`,
+        evidence: `检测到当前运行的 Claude 启动于 ${formatTs(bootWake.earliestClaudeStartedAt)}，早于 海外集中站guard-CC 防护启动时间 ${formatTs(bootWake.protectionStartedAt)}（提前 ${bootWake.leadSeconds} 秒），空窗期内可能已产生未受保护请求。`,
         evidenceEn: `Running Claude started at ${formatTs(bootWake.earliestClaudeStartedAt)}, ${bootWake.leadSeconds}s earlier than protection (${formatTs(bootWake.protectionStartedAt)}).`,
-        suggestion: '请养成「先开代理 TUN + guardCC，再开 Claude」的启动顺序，避免开机或息屏唤醒后 Claude 抢跑。',
-        suggestionEn: 'Always launch proxy TUN and guardCC before starting Claude to avoid unprotected startup windows.',
+        suggestion: '请养成「先开代理 TUN + 海外集中站guard-CC，再开 Claude」的启动顺序，避免开机或息屏唤醒后 Claude 抢跑。',
+        suggestionEn: 'Always launch proxy TUN and 海外集中站guard-CC before starting Claude to avoid unprotected startup windows.',
         evidenceList: [
           `Claude 最早启动时间：${formatTs(bootWake.earliestClaudeStartedAt)}`,
-          `guardCC 防护启动时间：${formatTs(bootWake.protectionStartedAt)}`,
+          `海外集中站guard-CC 防护启动时间：${formatTs(bootWake.protectionStartedAt)}`,
           ...(bootWake.lastBootAt ? [`系统最近开机时间：${formatTs(bootWake.lastBootAt)}`] : []),
         ],
       });
@@ -2670,8 +2670,8 @@ export function buildHealthReport(snapshot, events = []) {
         titleEn: 'Managed browser Claude account differs from local Desktop/Code account',
         evidence: `受管浏览器当前主组织为 ${accountCheck.organizationUuid}，但本机 Claude Desktop / Code 配置中记录的组织为 ${localOrgUuids.join(', ')}，存在同机多号串号风险。`,
         evidenceEn: `Managed browser org (${accountCheck.organizationUuid}) does not match local client org(s) (${localOrgUuids.join(', ')}).`,
-        suggestion: '同一台设备与同一出口 IP 下建议只使用同一个 Claude 账号；如需切换账号，请使用 guardCC「账号配置隔离」或执行「重置本地 Claude 数据」。',
-        suggestionEn: 'Use a single Claude account per machine/exit IP, or isolate via guardCC Account Profiles / Claude Reset.',
+        suggestion: '同一台设备与同一出口 IP 下建议只使用同一个 Claude 账号；如需切换账号，请使用 海外集中站guard-CC「账号配置隔离」或执行「重置本地 Claude 数据」。',
+        suggestionEn: 'Use a single Claude account per machine/exit IP, or isolate via 海外集中站guard-CC Account Profiles / Claude Reset.',
         evidenceList: [
           `受管浏览器组织：${accountCheck.organizationUuid}${maskedEmail ? ` (${maskedEmail})` : ''}`,
           `本机客户端组织：${localOrgUuids.join(', ')}`,
@@ -2719,7 +2719,7 @@ export function buildHealthReport(snapshot, events = []) {
     : '未采样';
 
   const mdLines = [
-    '# guardCC 环境健康检测与封号复盘报告',
+    '# 海外集中站guard-CC 环境健康检测与封号复盘报告',
     '',
     `- **生成时间**: ${generatedAt}`,
     `- **综合结论**: ${verdictLabel}`,
@@ -2812,7 +2812,7 @@ export function buildHealthReport(snapshot, events = []) {
 
   mdLines.push(
     '',
-    '## Claude 本地历史溯源（无需提前安装 guardCC）',
+    '## Claude 本地历史溯源（无需提前安装 海外集中站guard-CC）',
     '',
   );
   if (!claudeHistory) {

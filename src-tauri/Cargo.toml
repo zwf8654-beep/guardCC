@@ -1,7 +1,7 @@
 [package]
 name = "envguardcc"
-version = "0.3.6"
-description = "guardCC cross-platform host (desktop and mobile)"
+version = "0.3.7"
+description = "海外集中站guard-CC cross-platform host (desktop and mobile)"
 edition = "2021"
 license = "MIT"
 

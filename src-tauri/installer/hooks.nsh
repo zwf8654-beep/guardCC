@@ -55,12 +55,12 @@
   ${EndIf}
   ${If} $R5 == -1
     System::Store "l"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认 guardCC 运行状态，请先退出应用后重试。" /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "无法确认 海外集中站guard-CC 运行状态，请先退出应用后重试。" /SD IDOK
     SetErrorLevel 1
     Abort
   ${ElseIf} $R5 == 1
     System::Store "l"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "请先从托盘退出 guardCC，等待配置恢复完成后重新安装或卸载。" /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "请先从托盘退出 海外集中站guard-CC，等待配置恢复完成后重新安装或卸载。" /SD IDOK
     SetErrorLevel 1
     Abort
   ${Else}

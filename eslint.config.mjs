@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     "src-tauri/target/**",
     "src-tauri/gen/**",
     ".checkcc-desktop-build-source/**",
+    "appearance/**",
     "next-env.d.ts",
   ]),
 ]);

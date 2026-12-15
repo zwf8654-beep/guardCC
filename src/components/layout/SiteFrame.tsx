@@ -13,7 +13,7 @@ function Brand() {
   return (
     <Link href="/" className="inline-flex items-center gap-2 text-xl font-black tracking-tight">
       <Image src="/envguardcc-icon.png" alt="" width={32} height={32} />
-      <span>海外集中guard-CC</span>
+      <span>海外集中站guard-CC</span>
     </Link>
   );
 }

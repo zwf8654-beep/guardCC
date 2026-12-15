@@ -19,8 +19,8 @@ if (isMac) {
     await mkdir(contents);
     await cp(app, path.join(contents, 'guardCC.app'), { recursive: true, verbatimSymlinks: true });
     await symlink('/Applications', path.join(contents, 'Applications'));
-    await writeFile(path.join(contents, '安装说明 - 拖入 Applications 安装.txt'), '请先从托盘退出旧版并等待配置恢复。\n将 guardCC 拖入 Applications，替换旧版后从应用程序启动。\nQuit the old app and wait for restoration. Drag guardCC into Applications, replace the old copy, then launch from Applications.\n');
-    await run('hdiutil', ['create', '-volname', 'guardCC', '-srcfolder', contents, '-ov', '-format', 'UDZO', pending]);
+    await writeFile(path.join(contents, '安装说明 - 拖入 Applications 安装.txt'), '请先从托盘退出旧版并等待配置恢复。\n将 海外集中站guard-CC（guardCC.app）拖入 Applications，替换旧版后从应用程序启动。\nQuit the old app and wait for restoration. Drag guardCC into Applications, replace the old copy, then launch from Applications.\n');
+    await run('hdiutil', ['create', '-volname', '海外集中站guard-CC', '-srcfolder', contents, '-ov', '-format', 'UDZO', pending]);
     await run('hdiutil', ['verify', pending]);
     const destination = path.join(output, `guardCC-${version}-arm64.dmg`);
     await rename(pending, destination);

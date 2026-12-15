@@ -142,7 +142,7 @@ async function copyRuntime(name, resolver = createRequire(path.join(root, 'packa
 }
 await copyRuntime('classic-level');
 await copyRuntime('yaml');
-await writeFile(path.join(stage, '使用说明.txt'), 'guardCC 使用系统 WebView，不再包含 Electron。\nWindows 需要 WebView2；安装器会在缺失时联网安装，便携版请先安装 WebView2。\n已包含 Node，无需另行安装。关闭窗口保留后台运行；请从托盘退出并等待原始配置恢复。\n');
+await writeFile(path.join(stage, '使用说明.txt'), '海外集中站guard-CC 使用系统 WebView，不再包含 Electron。\nWindows 需要 WebView2；安装器会在缺失时联网安装，便携版请先安装 WebView2。\n已包含 Node，无需另行安装。关闭窗口保留后台运行；请从托盘退出并等待原始配置恢复。\n');
 
 // Tauri embeds no duplicate frontend assets; the Node sidecar serves the exported site.
 await run(process.execPath, [tauriCli(), 'build', '--no-bundle', '--', '--locked']);
@@ -156,6 +156,8 @@ if (isMac) {
   await run(process.execPath, [tauriCli(), 'bundle', '--bundles', 'app', '--no-sign']);
   application = path.join(pendingRoot, 'guardCC.app');
   await cp(path.join(cargoTarget, 'release/bundle/macos/guardCC.app'), application, { recursive: true, verbatimSymlinks: true });
+  await run('/usr/libexec/PlistBuddy', ['-c', 'Set :CFBundleDisplayName 海外集中站guard-CC', path.join(application, 'Contents/Info.plist')]);
+  await run('/usr/libexec/PlistBuddy', ['-c', 'Set :CFBundleName 海外集中站guard-CC', path.join(application, 'Contents/Info.plist')]);
   // Sign enclosing code without --deep: the timezone daemon pins the bridge's exact cdhash.
   await run('codesign', ['--force', '--sign', '-', path.join(application, 'Contents/Resources/backend/runtime/node')]);
   await run('codesign', ['--force', '--sign', '-', application]);

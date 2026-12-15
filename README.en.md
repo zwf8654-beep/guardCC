@@ -1,4 +1,4 @@
-# 海外集中guard-CC
+# 海外集中站guard-CC
 
 A desktop edition based on [EnvGuardCC v0.3.4](https://github.com/AACS111/EnvGuardCC/releases/tag/v0.3.4). The workspace on the main branch uses a deep-blue palette with cyan controls and an orange Claude mascot orbiting the Earth at night. [Watch the eight-second preview](https://github.com/zwf8654-beep/guardCC/blob/16f4cc7a1f1c5e91be790516e777b60bc4ee38b4/deep-orbit-preview.mp4)
 
@@ -8,9 +8,10 @@ A Claude runtime environment inspection and protection workspace with browser an
 
 ## Download
 
-**Deep-blue appearance update for existing v0.3.6 installations** · [Windows x64 (EXE)](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.6/guardCC-DeepBlue-Update-Windows-x64.exe) · [Apple silicon Mac (DMG)](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.6/guardCC-DeepBlue-Update-macOS-arm64.dmg)
+Current stable version is **0.3.7** (with the deep-blue R2 interface built directly into the standalone desktop app). Download standalone installers from [v0.3.7 Release](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.7):
 
-For a new installation, get the base app from the [v0.3.6 release](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.6) first. On Windows, quit guardCC from the system tray and choose “应用深蓝外观” in the updater. The same tool can restore the original appearance. On Mac, choose “创建深蓝版” and open “海外集中guard-CC” in your personal Applications folder. The version stays at 0.3.6 and the native window title may still read guardCC.
+- **Windows x64 Installer (EXE)**: [guardCC-Setup-0.3.7.exe](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-Setup-0.3.7.exe)
+- **Apple silicon Mac Installer (DMG)**: [guardCC-0.3.7-arm64.dmg](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-0.3.7-arm64.dmg)
 
 Run the installer directly, or extract the entire portable package and launch guardCC.exe with its accompanying files. Both packages include Node.js. Windows also needs system WebView2; the installer downloads it when missing, while portable users must install it first. The installer is not code-signed.
 

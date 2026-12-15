@@ -1,4 +1,4 @@
-# 海外集中guard-CC
+# 海外集中站guard-CC
 
 基于 [EnvGuardCC v0.3.4](https://github.com/AACS111/EnvGuardCC/releases/tag/v0.3.4) 的桌面版本。主分支的工作台采用深蓝底色、青色按钮和夜间地球，橙色 Claude 小人沿轨道绕行。[观看 8 秒界面演示](https://github.com/zwf8654-beep/guardCC/blob/16f4cc7a1f1c5e91be790516e777b60bc4ee38b4/deep-orbit-preview.mp4)
 
@@ -8,7 +8,7 @@
 
 [English](README.en.md) · [下载安装](#下载安装) · [快速开始](#快速开始) · [App 界面与操作](#app-界面与操作) · [源码运行](#源码运行) · [交流与支持](#交流与支持) · [问题反馈](https://github.com/zwf8654-beep/guardCC/issues)
 
-![海外集中guard-CC 深蓝工作台，使用演示数据](docs/images/deep-orbit-dashboard.png)
+![海外集中站guard-CC 深蓝工作台，使用演示数据](docs/images/deep-orbit-dashboard.png)
 
 ![健康检测结论与 Claude 账号自检](docs/images/image02.png)
 
@@ -29,9 +29,10 @@
 
 ## 下载安装
 
-**已有 v0.3.6，下载深蓝外观更新**　[Windows x64（EXE）](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.6/guardCC-DeepBlue-Update-Windows-x64.exe) · [Apple 芯片 Mac（DMG）](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.6/guardCC-DeepBlue-Update-macOS-arm64.dmg)
+当前正式版本为 **0.3.7**（已直接集成深蓝科技风 R2 界面，支持独立安装，保留原有配置与数据）。Windows 和 macOS 独立安装包可在 [海外集中站guard-CC Releases](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.7) 下载：
 
-首次安装请先到 [v0.3.6 发布页](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.6) 获取原版，再运行上方的外观更新器。Windows 用户先从托盘退出 guardCC，点击「应用深蓝外观」，需要时可用同一工具恢复原版。Mac 用户点击「创建深蓝版」，在个人「应用程序」文件夹打开「海外集中guard-CC」。外观更新后版本号仍为 0.3.6，原生窗口标题可能仍显示 guardCC。
+- **Windows x64 独立安装包**：[guardCC-Setup-0.3.7.exe](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-Setup-0.3.7.exe)
+- **macOS (Apple 芯片) 独立安装包**：[guardCC-0.3.7-arm64.dmg](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-0.3.7-arm64.dmg)
 
 - **Windows**：运行安装器，或完整解压便携包后运行 `guardCC.exe`，保留同目录文件。需要系统 WebView2；安装器会在缺失时联网安装，便携版需自行准备。安装包尚未进行代码签名。
 - **macOS**：打开 DMG，将应用拖入 Applications，再从“应用程序”启动。当前采用 ad-hoc 签名，尚未进行 Developer ID 签名和公证；首次打开可能需要在“系统设置 → 隐私与安全性”中允许。
@@ -194,7 +195,7 @@ pnpm desktop:installer
 | [网络兼容性](docs/NETWORK-COMPATIBILITY.md) | 网络场景与兼容性说明。 |
 | [时区服务](docs/timezone-service.md) | macOS 时区辅助服务、授权及恢复。 |
 | [环境操作](docs/environment-actions.md) | 环境检测与操作说明。 |
-| [0.3.6 发布说明](docs/releases/v0.3.6.md) | 当前发布版本的变更记录。 |
+| [0.3.7 发布说明](docs/releases/v0.3.7.md) | 当前发布版本的变更记录。 |
 
 ## 交流与支持
 
