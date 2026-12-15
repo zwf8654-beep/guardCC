@@ -8,10 +8,10 @@ A Claude runtime environment inspection and protection workspace with browser an
 
 ## Download
 
-Current stable version is **0.3.7** (with the deep-blue R2 interface built directly into the standalone desktop app). Download standalone installers from [v0.3.7 Release](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.7):
+Current stable version is **0.3.8** (with the deep-blue R2 interface built directly into the standalone desktop app). Download standalone installers from [v0.3.8 Release](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.8):
 
-- **Windows x64 Installer (EXE)**: [guardCC-Setup-0.3.7.exe](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-Setup-0.3.7.exe)
-- **Apple silicon Mac Installer (DMG)**: [guardCC-0.3.7-arm64.dmg](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-0.3.7-arm64.dmg)
+- **Windows x64 Installer (EXE)**: [guardCC-Setup-0.3.8.exe](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.8/guardCC-Setup-0.3.8.exe)
+- **Apple silicon Mac Installer (DMG)**: [guardCC-0.3.8-arm64.dmg](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.8/guardCC-0.3.8-arm64.dmg)
 
 Run the installer directly, or extract the entire portable package and launch guardCC.exe with its accompanying files. Both packages include Node.js. Windows also needs system WebView2; the installer downloads it when missing, while portable users must install it first. The installer is not code-signed.
 

@@ -6,7 +6,6 @@ import { readAppUpdate, type AppUpdate } from '@/detection/app-updates';
 import type { LocaleCode } from '@/i18n/messages';
 import { isDialogBackdropEvent } from './RepairDialog';
 import { WorkspaceIcon } from './WorkspaceIcon';
-import { ReleaseNotes } from './ReleaseNotes';
 
 const CHECK_INTERVAL = 6 * 60 * 60 * 1000;
 const version = appPackage.version;
@@ -118,12 +117,8 @@ export function AppUpdateDialog({ locale, report, busy, failed, onCheck, onClose
       {report?.status === 'pending' && <p>{text('新版本已发布，当前平台的安装包仍待上传。稍后可再次检查。', 'A new release is published, but downloads for this platform are still pending. Check again later.')}</p>}
       {report?.status === 'unsupported' && <p>{text('当前系统或架构暂无匹配安装包，请到发布页查看。', 'No download matches this system or architecture. See the release page for details.')}</p>}
       {available && <p>{text('下载对应平台的安装包后，从托盘或应用菜单正常退出，等待配置恢复完成，再安装新版本。', 'Download the package for your platform, quit from the tray or app menu, wait for configuration restoration, then install the new version.')}</p>}
-      {report?.notes && <section className="workspace-updates__notes"><h4>{text('版本说明', 'Release notes')}</h4><ReleaseNotes baseUrl={report.releaseUrl ?? report.releasesUrl ?? undefined}>{report.notes}</ReleaseNotes></section>}
-      <p className="workspace-updates__hint">{text('启动后自动检查，运行期间每 6 小时复查正式版本。', 'Checks stable releases at startup and every 6 hours while running.')}</p>
       <div className="workspace-updates__actions">
         <button type="button" className="repair-button" disabled={busy} aria-busy={busy} onClick={onCheck}>{busy ? text('检查中…', 'Checking…') : text('重新检查', 'Check again')}</button>
-        {(report?.releaseUrl || report?.releasesUrl) && <a className="repair-button" href={report.releaseUrl || report.releasesUrl!} target="_blank" rel="noreferrer">{text('查看发布页', 'View release')}</a>}
-        {available && report.downloadUrl && <a className="repair-button repair-button--primary" href={report.downloadUrl} target="_blank" rel="noreferrer">{text('下载新版本', 'Download update')}</a>}
       </div>
     </div>
   </dialog>;

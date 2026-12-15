@@ -74,7 +74,7 @@ test('侧栏提供更新入口与当前版本，未检查时不宣称已是最�
   assert.doesNotMatch(html, /可更新|当前无需更新/);
 });
 
-test('更新弹窗仅在匹配安装包可用时提供下载，版本说明不执行 HTML', () => {
+test('更新弹窗保留重新检查，隐藏版本说明、发布页和下载按钮', () => {
   const report = { currentVersion: '0.1.3', latestVersion: '0.2.0', status: 'available',
     downloadUrl: 'https://github.com/community/EnvGuardCC/releases/download/v0.2.0/EnvGuardCC-Setup-0.2.0.exe',
     releaseUrl: 'https://github.com/community/EnvGuardCC/releases/tag/v0.2.0', notes: '<script>run()</script>',
@@ -82,11 +82,11 @@ test('更新弹窗仅在匹配安装包可用时提供下载，版本说明不�
   const render = value => renderToStaticMarkup(React.createElement(AppUpdateDialog, { locale: 'zh', report: value, busy: false, failed: false }));
   const html = render(report);
   assert.match(html, /发现新版本 v0.2.0/);
-  assert.ok(html.includes(`href="${report.downloadUrl}"`));
-  assert.match(html, /等待配置恢复完成/);
-  assert.doesNotMatch(html, /<script>/);
+  assert.match(html, /重新检查/);
+  assert.doesNotMatch(html, /版本说明|查看发布页|下载新版本|每 6 小时|<script>/);
+  assert.ok(!html.includes(`href="${report.downloadUrl}"`));
   for (const status of ['pending', 'unsupported', 'current', 'no-release']) {
-    assert.doesNotMatch(render({ ...report, status }), /下载新版本/);
+    assert.doesNotMatch(render({ ...report, status }), /workspace-updates__notes|<a [^>]*href=|下载新版本/);
   }
 });
 
@@ -632,5 +632,6 @@ test('设置弹窗采用左侧纵向标签页，防护与自动化排在最上�
   assert.match(html, /id="settings-tab-guard"[^>]*aria-selected="true"/);
   assert.match(html, /id="settings-tab-network"[^>]*aria-selected="false"/);
   assert.match(html, /id="settings-tab-app"[^>]*aria-selected="false"/);
+  assert.doesNotMatch(html, /文档与项目|使用文档|项目地址/);
 });
 

@@ -21,10 +21,10 @@ type Props = {
   onProxyAddress: (address: string | null) => void;
   onProxyChanged: () => void;
   dismissedNoticeCount: number; onRestoreNotices: () => void;
-  repositoryUrl: string; onOpenDocs: () => void;
+  repositoryUrl?: string; onOpenDocs?: () => void;
 };
 
-export function WorkspaceSettingsDialog({ locale, onClose, report, connected, busy, onMonitor, onProxyAddress, onProxyChanged, dismissedNoticeCount, onRestoreNotices, repositoryUrl, onOpenDocs }: Props) {
+export function WorkspaceSettingsDialog({ locale, onClose, report, connected, busy, onMonitor, onProxyAddress, onProxyChanged, dismissedNoticeCount, onRestoreNotices }: Props) {
   const zh = locale.startsWith('zh');
   const text = (cn: string, en: string) => zh ? cn : en;
   const dialog = useRef<HTMLDialogElement>(null);
@@ -116,22 +116,6 @@ export function WorkspaceSettingsDialog({ locale, onClose, report, connected, bu
         <div id="settings-panel-app" role="tabpanel" aria-labelledby="settings-tab-app" className="workspace-settings__panel" hidden={settingsTab !== 'app'}>
           <section className="workspace-settings-group"><h3>{text('桌面应用', 'Desktop application')}</h3><p>{text('自启动和客户端恢复初始化仅在桌面应用中可用。', 'Startup behavior and client reset are available in the desktop app.')}</p><dl className="workspace-fields"><DesktopSettingsFields locale={locale} protectionEnabled={Boolean(report?.enabled)} /></dl></section>
           <section className="workspace-settings-group"><div className="workspace-settings-group__heading"><div><h3>{text('运行提醒', 'Runtime notices')}</h3><p>{dismissedNoticeCount ? text(`已隐藏 ${dismissedNoticeCount} 项提醒，可恢复显示。`, `${dismissedNoticeCount} notices hidden; restore them here.`) : text('当前没有已隐藏的提醒。', 'No notices are hidden.')}</p></div><button type="button" className="repair-button" disabled={!dismissedNoticeCount} onClick={onRestoreNotices}>{text('恢复提醒', 'Restore notices')}</button></div></section>
-          <section className="workspace-settings-group">
-            <div className="workspace-settings-group__heading">
-              <div>
-                <h3>{text('文档与项目', 'Documentation & repository')}</h3>
-                <p>{text('查看使用说明或访问开源项目仓库。', 'Read the user guide or visit the open-source repository.')}</p>
-              </div>
-              <div className="workspace-proxy-actions" style={{ marginBlock: 0 }}>
-                <button type="button" className="repair-button" onClick={onOpenDocs}>
-                  <WorkspaceIcon name="document" />{text('使用文档', 'Documentation')}
-                </button>
-                <a className="repair-button" href={repositoryUrl} target="_blank" rel="noreferrer">
-                  <WorkspaceIcon name="github" />{text('项目地址', 'Repository')}
-                </a>
-              </div>
-            </div>
-          </section>
         </div>
       </div>
     </div>

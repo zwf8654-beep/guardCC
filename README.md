@@ -29,10 +29,10 @@
 
 ## 下载安装
 
-当前正式版本为 **0.3.7**（已直接集成深蓝科技风 R2 界面，支持独立安装，保留原有配置与数据）。Windows 和 macOS 独立安装包可在 [海外集中站guard-CC Releases](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.7) 下载：
+当前正式版本为 **0.3.8**（已直接集成深蓝科技风 R2 界面，支持独立安装，保留原有配置与数据）。Windows 和 macOS 独立安装包可在 [海外集中站guard-CC Releases](https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.8) 下载：
 
-- **Windows x64 独立安装包**：[guardCC-Setup-0.3.7.exe](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-Setup-0.3.7.exe)
-- **macOS (Apple 芯片) 独立安装包**：[guardCC-0.3.7-arm64.dmg](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.7/guardCC-0.3.7-arm64.dmg)
+- **Windows x64 独立安装包**：[guardCC-Setup-0.3.8.exe](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.8/guardCC-Setup-0.3.8.exe)
+- **macOS (Apple 芯片) 独立安装包**：[guardCC-0.3.8-arm64.dmg](https://github.com/zwf8654-beep/guardCC/releases/download/v0.3.8/guardCC-0.3.8-arm64.dmg)
 
 - **Windows**：运行安装器，或完整解压便携包后运行 `guardCC.exe`，保留同目录文件。需要系统 WebView2；安装器会在缺失时联网安装，便携版需自行准备。安装包尚未进行代码签名。
 - **macOS**：打开 DMG，将应用拖入 Applications，再从“应用程序”启动。当前采用 ad-hoc 签名，尚未进行 Developer ID 签名和公证；首次打开可能需要在“系统设置 → 隐私与安全性”中允许。
@@ -195,7 +195,7 @@ pnpm desktop:installer
 | [网络兼容性](docs/NETWORK-COMPATIBILITY.md) | 网络场景与兼容性说明。 |
 | [时区服务](docs/timezone-service.md) | macOS 时区辅助服务、授权及恢复。 |
 | [环境操作](docs/environment-actions.md) | 环境检测与操作说明。 |
-| [0.3.7 发布说明](docs/releases/v0.3.7.md) | 当前发布版本的变更记录。 |
+| [0.3.8 发布说明](docs/releases/v0.3.8.md) | 当前发布版本的变更记录。 |
 
 ## 交流与支持
 
