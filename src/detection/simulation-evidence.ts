@@ -43,9 +43,20 @@ export function simulationSignals(signals: SignalResult[], job: SimulationJob | 
     const observation = values[signal.id];
     const headerRule = ["language", "languageVariant", "locale"].includes(signal.id);
     if (!observation || headerRule && current.signalResults[signal.id]?.state !== "passed") return signal;
+    // 真实 claudeTrigger 失败不得被模拟 200 覆盖：保留真实错误，并在 detail 中单独注明模拟自检结果。
+    if (signal.id === "claudeTrigger" && signal.assessment === "error" && signal.sampleKind !== "simulation") {
+      const simNote = locale.startsWith("zh")
+        ? `（模拟自检单独通过：HTTP ${probe.status}，但真实上游错误已保留）`
+        : ` (Simulation self-check passed separately: HTTP ${probe.status}; real upstream error preserved)`;
+      const baseDetail = signal.detail ?? "";
+      return {
+        ...signal,
+        detail: baseDetail.includes(simNote) ? baseDetail : `${baseDetail}${simNote}`,
+      };
+    }
     const [value, score, cloaked] = observation;
     const originalValue = signal.id === "locale" ? probe.sentLocale : ["language", "languageVariant", "httpLanguage"].includes(signal.id) ? probe.sentLanguage : undefined;
-    return { ...signal, value, originalValue, testedAt: new Date().toISOString(), settingValue: undefined, observation: undefined, score, contribution: Math.round(score * signal.weight), assessment: score > 0 ? "warning" as const : "ok" as const, cloaked, sampleKind: "simulation" as const,
+    return { ...signal, value, originalValue, testedAt: current.cloakUpdatedAt ?? current.profileUpdatedAt ?? new Date().toISOString(), settingValue: undefined, observation: undefined, score, contribution: Math.round(score * signal.weight), assessment: score > 0 ? "warning" as const : "ok" as const, cloaked, sampleKind: "simulation" as const,
       detail: locale.startsWith("zh") ? "本地模拟消息经网关发送，接收端已核对语言头、区域头和消息正文。分数按接收到的值计算。" : "A local message passed through the gateway; the receiver checked headers and unchanged body. Points use received values." };
   });
 }

@@ -7,6 +7,7 @@ import { selectedProxy } from './gateway-proxy.mjs';
 import { collectNetworkDiagnostics } from './gateway-diagnostics.mjs';
 import { assertClaudeSupportedExit } from '../src/detection/claude-regions.mjs';
 import { isHostingExit } from '../src/detection/exit-quality.mjs';
+import { computeOffsetMinutes, resolveDynamicExit } from '../src/detection/dynamic-exit.mjs';
 import {
   confirmExitAnchor,
   ensureExitAnchorBound,
@@ -17,7 +18,7 @@ import {
 } from './exit-policy-store.mjs';
 import { setTimeout as pause } from 'node:timers/promises';
 const regions = JSON.parse(await readFile(new URL('../src/detection/region-data.json', import.meta.url), 'utf8'));
-const { COUNTRY_LANGUAGES, COUNTRY_TIMEZONES, FALLBACK_COUNTRY_NAMES, WINDOWS_ZONES } = regions;
+const { COUNTRY_LANGUAGES, FALLBACK_COUNTRY_NAMES, WINDOWS_ZONES } = regions;
 
 const optionalFile = async (file) => { try { return await readFile(file, 'utf8'); } catch (error) { if (error.code === 'ENOENT') return null; throw error; } };
 const saveFile = async (file, raw) => { if (raw === null) await rm(file, { force: true }); else { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, raw, { mode: 0o600 }); } };
@@ -32,16 +33,19 @@ async function gateway(endpoint, data, origin = 'http://localhost:3000', signal)
   return result;
 }
 
-export function targetFromExit(exit) {
+export function targetFromExit(exit, { at = exit?.checkedAt ?? Date.now() } = {}) {
   if (!exit?.primary?.ip || exit.consistentCountry === false) throw new Error('出口情报缺失或国家信息冲突，无法自动适配。');
   const geo = exit.primary;
   const language = COUNTRY_LANGUAGES[geo.countryCode]?.[0];
   if (!language) throw new Error('当前出口国家暂无可靠的语言适配规则。');
-  const timezone = geo.timezone ?? COUNTRY_TIMEZONES[geo.countryCode] ?? null;
+  // 严禁把国家级默认时区兜底冒充为实测时区：缺少明确 IANA 时区或无效时置为 null（待确认）。
+  const validOffset = geo.timezone ? computeOffsetMinutes(geo.timezone, at) : null;
+  const timezone = validOffset !== null ? geo.timezone : null;
   return {
     ip: geo.ip, countryCode: geo.countryCode, countryName: FALLBACK_COUNTRY_NAMES[geo.countryCode] ?? geo.countryCode,
     region: geo.region ?? geo.regionName ?? null,
-    city: geo.city, timezone, windowsTimezone: WINDOWS_ZONES[timezone] ?? null, language, locale: language,
+    city: geo.city ?? null, timezone, windowsTimezone: timezone ? (WINDOWS_ZONES[timezone] ?? null) : null,
+    offsetMinutes: validOffset, language, locale: language,
     // 云机房/托管 IP 即使国家正确也可能被 Claude 拒绝；界面据此给出警告。
     asn: geo.asn ?? null, org: geo.org ?? null, isp: geo.isp ?? null, domain: geo.domain ?? null,
     hosting: typeof geo.hosting === "boolean" ? geo.hosting : isHostingExit(geo),
@@ -384,6 +388,41 @@ export function createProtectionService({ stateDir, runtime, browserCloak, curre
   session.getExitPolicy = () => readExitPolicy(stateDir);
   session.updateExitPolicy = (patch) => updateExitPolicySettings(stateDir, patch);
   session.confirmExitAnchor = (exit) => confirmExitAnchor(stateDir, exit);
+  // 严格只读检测通道：只读取当前出口与策略评估，绝不绑定锚点、不写任何配置文件、不改系统状态。
+  session.detectReadOnly = async ({ at = Date.now() } = {}) => {
+    const policy = await readExitPolicy(stateDir);
+    const tunState = tun ? tun.status().state : null;
+    try {
+      const exit = detectExit
+        ? await detectExit()
+        : (await collectNetworkDiagnostics(new URL(process.env.CHECKCC_UPSTREAM || 'https://api.anthropic.com'), { signalId: 'country', proxy: selectedProxy({ stateDir }) })).exit;
+      return resolveDynamicExit(exit, {
+        regionData: regions,
+        policy,
+        at,
+        platform,
+        context: {
+          action: 'readOnly',
+          platform,
+          tunRequired: Boolean(tun),
+          tunStatus: tunState,
+          circuitBreakActive: Boolean(policy?.circuitBreak?.active),
+        },
+      });
+    } catch (error) {
+      return resolveDynamicExit(null, {
+        regionData: regions,
+        policy,
+        at,
+        platform,
+        context: {
+          action: 'readOnly',
+          platform,
+          lookupError: error?.code || error?.message || 'DETECT_FAILED',
+        },
+      });
+    }
+  };
   session.refreshBrowser = report => {
     const remaining = session.report().issues.filter(issue => !browserIssues.includes(issue));
     browserIssues = browserErrors(report);

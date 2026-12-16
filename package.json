@@ -1,7 +1,7 @@
 {
   "name": "guardcc",
   "productName": "海外集中站guard-CC",
-  "version": "0.3.8",
+  "version": "0.3.9",
   "description": "Claude environment checker and account-risk analysis tool.",
   "license": "MIT",
   "homepage": "https://github.com/zwf8654-beep/guardCC",

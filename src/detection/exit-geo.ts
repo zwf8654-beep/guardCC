@@ -1,5 +1,6 @@
 // EnvGuardCC 的出口地区识别模块，用于读取真实出口 IP 情报并推导与其一致的时区、系统时区、语言和区域目标。
-import { COUNTRY_LANGUAGES, COUNTRY_TIMEZONES, WINDOWS_ZONES, FALLBACK_COUNTRY_NAMES as COUNTRY_NAMES } from "./region-data";
+import { COUNTRY_LANGUAGES, WINDOWS_ZONES, FALLBACK_COUNTRY_NAMES as COUNTRY_NAMES } from "./region-data";
+import { computeOffsetMinutes } from "./dynamic-exit.mjs";
 import type { LocaleCode } from "@/i18n/messages";
 import { readIpQueryNetworkEvidence, type NetworkTypeEvidence } from "./network-type";
 
@@ -233,16 +234,18 @@ export async function fetchExitGeo(locale: LocaleCode): Promise<ExitGeo | null> 
   }
 }
 
-export function buildExitTarget(geo: ExitGeo | null): ExitTarget | null {
+export function buildExitTarget(geo: ExitGeo | null, at?: string | number | Date): ExitTarget | null {
   if (!geo || !geo.countryCode) return null;
-  const timezone = geo.timezone ?? COUNTRY_TIMEZONES[geo.countryCode] ?? null;
+  // 严禁把国家级默认时区兜底冒充为实测时区：缺失或无效时保持 timezone=null（待确认）。
+  const validTz = geo.timezone && computeOffsetMinutes(geo.timezone, at ?? Date.now()) !== null ? geo.timezone : null;
   const language = targetLanguageFor(geo.countryCode);
   return {
+    ip: geo.ip ?? undefined,
     countryCode: geo.countryCode,
     countryName: geo.countryName,
     city: geo.city,
-    timezone,
-    windowsTimezone: windowsTimezoneFor(timezone),
+    timezone: validTz,
+    windowsTimezone: windowsTimezoneFor(validTz),
     language,
     locale: language,
   };

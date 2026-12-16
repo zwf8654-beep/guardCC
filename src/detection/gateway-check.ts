@@ -205,8 +205,15 @@ export function buildGatewayCheck(report: GatewayReport | null, locale: LocaleCo
   for (const [id, probe] of [["claudeReachability", report.probes?.claude], ["anthropicReachability", report.probes?.anthropic]] as const) {
     if (!probe) { put(id, missing, "unknown", offline); continue; }
     const status = probe.status;
-    const value = status ? `HTTP ${status} · ${probe.elapsedMs} ms${status >= 300 && status < 400 ? tr(" · 已收到响应，网络可达", " · response received, network reachable") : status === 401 ? tr(" · 未验证授权", " · authorization not verified") : ""}` : probe.error ?? missing;
-    put(id, value, !status ? "error" : status >= 400 ? "warning" : "ok", tr("网关直出探测，不携带 API Key、不创建消息、不验证账号或模型权限。收到 HTTP 响应表示网络已连通，3xx 按网络可达计分；401/403/429 不等于账号可用。重定向未跟随，未验证最终页面。", "Gateway egress probe without API keys or message creation. An HTTP response proves network reachability; 3xx counts as reachable. 401/403/429 do not verify account access. Redirects are not followed and the final page is not verified."), id === "claudeReachability" && !status ? 1 : 0);
+    const statusNote = status && status >= 300 && status < 400
+      ? tr(" · 已收到响应，网络可达", " · response received, network reachable")
+      : status === 401
+        ? tr(" · 未验证授权", " · authorization not verified")
+        : status === 403
+          ? tr(" · 已收到响应，本次探测被拒绝", " · response received, probe denied")
+          : "";
+    const value = status ? `HTTP ${status} · ${probe.elapsedMs} ms${statusNote}` : probe.error ?? missing;
+    put(id, value, !status ? "error" : status >= 400 ? "warning" : "ok", tr("网关直出探测，不携带 API Key、不创建消息、不验证账号或模型权限。收到 HTTP 响应表示网络已连通，3xx 按网络可达计分；403 表示本次探测被站点拒绝，不重试、不推断账号异常，也不代表真实客户端成功。重定向未跟随，未验证最终页面。", "Gateway egress probe without API keys or message creation. An HTTP response proves network reachability; 3xx counts as reachable. 403 means this probe was denied without implying account ban or client success. Redirects are not followed and the final page is not verified."), id === "claudeReachability" && !status ? 1 : 0);
   }
   put("claudeTrigger", report.lastFailure ? tr(`上游失败：${report.lastFailure.error}`, `Upstream failure: ${report.lastFailure.error}`) : current?.status ? `HTTP ${current.status} · ${current.startedAt}` : tr("等待真实 Claude 请求", "Awaiting a real Claude request"), report.lastFailure ? "error" : current?.status ? successful ? "ok" : "warning" : "unknown", `${tr("仅记录经此网关转发后收到的真实上游响应，自动诊断请求不计入。保存配置后需要再发起一次 Claude 请求。", "Only actual forwarded upstream responses count; diagnostic probes do not. Send a new Claude request after changing the profile.")} ${cloakNote}`);
   put("claudeLatency", current?.elapsedMs != null ? `${current.elapsedMs} ms` : missing, current?.elapsedMs != null ? "ok" : "unknown", tr("从收到真实请求至上游返回响应头的耗时，不是完整生成耗时或首 token 延迟。", "Time from actual inbound request to upstream response headers, not generation completion or first-token latency."));

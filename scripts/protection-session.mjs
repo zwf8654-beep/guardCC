@@ -26,7 +26,9 @@ export class ProtectionSession {
     // 出口变化后的自动重适配：记住启动时的页面来源，并跟踪在途的 apply，避免与关闭/恢复交叉。
     this.origin = null;
     this.applying = null;
+    this.resuming = null;
     this.autoAdapts = [];
+    this.roundRollbackRequired = false;
   }
   report() { return structuredClone({ ...this.state, desiredEnabled: this.desiredEnabled, intervalMs: this.intervalMs, testing: this.testing, ...(this.tunStatus ? { tun: this.tunStatus() } : {}) }); }
   async savePreference(enabled, { monitoring = this.state.monitoring, intervalMs = this.intervalMs } = {}) {
@@ -149,25 +151,62 @@ export class ProtectionSession {
       if (this.activationController === controller) this.activationController = null;
     }
   }
-  resume(origin, { background = false } = {}) {
+  async rollbackRound(roundSnapshot, origin, reason) {
+    if (!roundSnapshot) return { rolledBack: false, error: '缺少本轮修改前快照。' };
+    try {
+      const issues = await this.restore(roundSnapshot, origin, { roundRollback: true });
+      if (Array.isArray(issues) && issues.length) {
+        this.roundRollbackRequired = true;
+        this.state.phase = 'restore_failed';
+        this.state.issues = [...new Set([...this.state.issues, ...issues])];
+        this.event(`本轮修改回滚失败（已保留首次基线并停止继续写入）：${issues.join('；')}`);
+        return { rolledBack: false, error: issues.join('；') };
+      }
+      this.event(`本轮修改已按本轮边界回滚（首次激活基线已保留）：${reason}`);
+      return { rolledBack: true, error: null };
+    } catch (error) {
+      this.roundRollbackRequired = true;
+      this.state.phase = 'restore_failed';
+      this.state.issues = [...new Set([...this.state.issues, error.message])];
+      this.event(`本轮修改回滚异常（已保留首次基线并停止继续写入）：${error.message}`);
+      return { rolledBack: false, error: error.message };
+    }
+  }
+  resume(origin, { background = false, rollbackOnIssues = false } = {}) {
+    if (this.resuming) return this.resuming;
     this.cancelTest();
     if (origin) this.origin = origin;
     const version = this.intentVersion;
-    return this.serialize(async () => {
+    const task = this.serialize(async () => {
       // A queued wake event must never undo an explicit stop.
-      if (version !== this.intentVersion || !this.desiredEnabled || this.state.phase === 'restore_failed') return this.report();
+      if (version !== this.intentVersion || !this.desiredEnabled || this.state.phase === 'restore_failed' || this.roundRollbackRequired) return this.report();
       const wasEnabled = this.state.enabled;
       if (!wasEnabled) await this.activate(origin);
       try {
         if (wasEnabled) await this.beforeActivate();
         const target = wasEnabled ? await this.detect() : this.state.target;
         if (!target?.ip || !target.language || !target.locale) throw new Error('网络尚未恢复，等待重新连接。');
+        const roundSnapshot = wasEnabled ? await this.snapshot() : null;
         this.state.phase = 'starting';
         this.state.runId = null; this.state.score = null; this.state.alarm = false;
         this.state.testState = 'pending'; this.state.testError = null;
         if (wasEnabled) {
-          this.state.issues = await this.apply(target, origin);
-          await this.afterApply();
+          let issues;
+          try {
+            issues = await this.apply(target, origin);
+            if (rollbackOnIssues && Array.isArray(issues) && issues.length) {
+              const rb = await this.rollbackRound(roundSnapshot, origin, issues.join('；'));
+              if (!rb.rolledBack) return this.report();
+              throw new Error(issues.join('；'));
+            }
+            await this.afterApply();
+          } catch (applyError) {
+            if (roundSnapshot && !this.roundRollbackRequired && !(rollbackOnIssues && Array.isArray(issues) && issues.length)) {
+              await this.rollbackRound(roundSnapshot, origin, applyError.message);
+            }
+            throw applyError;
+          }
+          this.state.issues = issues;
         }
         this.state.target = target;
         this.state.phase = this.state.issues.length ? 'partial' : 'active';
@@ -175,13 +214,19 @@ export class ProtectionSession {
         else await this.performTest(target);
         if (this.state.testState === 'passed') this.event('连接已恢复，已重新适配并检测当前环境');
       } catch (error) {
-        this.state.phase = 'partial'; this.state.runId = null; this.state.score = null; this.state.alarm = false;
-        this.state.testState = 'failed'; this.state.testError = error.message;
-        this.event('自动重连暂未完成：' + error.message);
+        if (this.state.phase !== 'restore_failed') {
+          this.state.phase = 'partial'; this.state.runId = null; this.state.score = null; this.state.alarm = false;
+          this.state.testState = 'failed'; this.state.testError = error.message;
+          this.event('自动重连暂未完成：' + error.message);
+        }
       }
       this.schedule();
       return this.report();
+    }).finally(() => {
+      if (this.resuming === task) this.resuming = null;
     });
+    this.resuming = task;
+    return task;
   }
   schedule() {
     clearInterval(this.timer); this.timer = null;

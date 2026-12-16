@@ -290,13 +290,25 @@ export async function collectNegativeProbes({
       };
     } else if (res?.error || (res?.status && res.status !== 200)) {
       const code = res.error || `HTTP_${res.status}`;
-      ipv6DirectLeak = {
-        id: "ipv6DirectLeak",
-        status: "blocked",
-        ip: null,
-        error: code,
-        detail: `公网 IPv6 直连不可达或已被阻断（${code}）。`,
-      };
+      // ENOTFOUND / 超时 / DNS 解析失败无法证明 IPv6 已被主动阻断，必须标为 unknown（未能确认）。
+      const inconclusiveCodes = new Set(["ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "TIMEOUT", "DNS_TIMEOUT", "ABORT_ERR", "TimeoutError"]);
+      if (inconclusiveCodes.has(String(code))) {
+        ipv6DirectLeak = {
+          id: "ipv6DirectLeak",
+          status: "unknown",
+          ip: null,
+          error: code,
+          detail: `公网 IPv6 直连未能确认（${code}：解析失败或超时，不能作为已阻断证明）。`,
+        };
+      } else {
+        ipv6DirectLeak = {
+          id: "ipv6DirectLeak",
+          status: "blocked",
+          ip: null,
+          error: code,
+          detail: `公网 IPv6 直连不可达或已被阻断（${code}）。`,
+        };
+      }
     } else {
       ipv6DirectLeak = {
         id: "ipv6DirectLeak",

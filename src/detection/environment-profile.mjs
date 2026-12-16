@@ -3,20 +3,11 @@
 // 跨信号矛盾（例如 languages=ko-KR 而时区仍是 UTC+8）比任何单个信号都更容易被识别。
 // 只做纯计算，不读网络、不读账号数据。
 
-/** IANA 时区在当前时刻的 UTC 偏移（分钟，东八区为 -480，与 Date#getTimezoneOffset 同号）。 */
-export function offsetMinutes(timeZone) {
-  if (!timeZone) return null;
-  try {
-    const now = new Date();
-    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
-      timeZone, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
-    }).formatToParts(now).filter((part) => part.type !== "literal").map((part) => [part.type, Number(part.value)]));
-    const asUTC = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour % 24, parts.minute, parts.second);
-    // 与 Date#getTimezoneOffset 同号：UTC+9 → -540。
-    return -Math.round((asUTC - (now.getTime() - now.getMilliseconds())) / 60000);
-  } catch {
-    return null;
-  }
+import { computeOffsetMinutes } from "./dynamic-exit.mjs";
+
+/** IANA 时区在指定时刻的 UTC 偏移（分钟，东八区为 -480，与 Date#getTimezoneOffset 同号，-0 归一为 0）。 */
+export function offsetMinutes(timeZone, at = Date.now()) {
+  return computeOffsetMinutes(timeZone, at);
 }
 
 /** 与网关改写保持同一顺序：主语言、主语言基码、en；避免同一 profile 在三处生成不同字符串。 */

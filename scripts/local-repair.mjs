@@ -1,7 +1,7 @@
 // Local companion. System writes require an authenticated, explicit UI request.
 import http from "node:http";
 import { execFile } from "node:child_process";
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import { mkdir, readFile, rename, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -44,6 +44,7 @@ import { GUARD_SITE_PRESETS, readGuardSitesSync, saveGuardSites } from "./guard-
 import { detectUnmanagedClaudeDesktop, createUnmanagedClaudeStatusReader } from "./unmanaged-claude-detector.mjs";
 import { createSessionMonitor, countClaudeInstances, detectBypassSockets, detectEnvironmentConflicts, checkRiskDomainRouting, inspectClaudeIdentities, inspectClaudeHistory, inspectBootWakeRisks } from "./session-monitor.mjs";
 import { isHostingExit } from "../src/detection/exit-quality.mjs";
+import { redactLogMessage } from "./repair-orchestrator.mjs";
 
 const port = 3001;
 const localOrigin = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
@@ -102,6 +103,40 @@ let closing = false;
 let closePending = null;
 let initializing = true;
 let exitSample = null;
+let oneClickRepairTask = null;
+let oneClickRepairUndoSnapshot = null;
+let oneClickRepairAbort = null;
+const oneClickRepairTasks = new Map();
+const oneClickRepairInflightKeys = new Map();
+
+function createIdleRepairTask() {
+  return {
+    taskId: "idle",
+    phase: "idle",
+    status: "idle",
+    summary: "尚未执行一键检测并修复。",
+    canUndo: Boolean(oneClickRepairUndoSnapshot),
+    needsSystemTimezoneConfirm: false,
+    targetTimezone: null,
+    currentSystemTimezone: null,
+    diffs: [],
+    externalWarnings: [],
+    logs: [],
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function updateRepairTask(task, patch) {
+  Object.assign(task, patch, { updatedAt: new Date().toISOString() });
+  oneClickRepairTasks.set(task.taskId, task);
+  oneClickRepairTask = task;
+  return task;
+}
+
+function appendRepairLog(task, message) {
+  task.logs.push({ at: new Date().toISOString(), message: redactLogMessage(message) });
+  task.updatedAt = new Date().toISOString();
+}
 const sampleExit = async () => {
   const proxy = selectProxy();
   const upstream = new URL(process.env.CHECKCC_UPSTREAM || "https://api.anthropic.com");
@@ -296,6 +331,330 @@ async function handleRequest(req, res) {
       return send(200, { restored: true });
     }
     catch (error) { return send(500, { error: error.message }); }
+  }
+  if (req.url === "/one-click-repair" || req.url.startsWith("/one-click-repair?")) {
+    if (req.method === "GET") {
+      const parsed = new URL(req.url, "http://127.0.0.1");
+      const taskId = parsed.searchParams.get("taskId");
+      const task = taskId ? oneClickRepairTasks.get(taskId) : oneClickRepairTask;
+      return send(200, task ? { ...task, canUndo: Boolean(oneClickRepairUndoSnapshot) } : createIdleRepairTask());
+    }
+    if (req.method !== "POST") return send(405, { error: "仅支持 GET/POST。" });
+    if (!authenticated(req.headers["x-checkcc-token"])) return send(403, { error: "会话已失效。" });
+    if (!req.headers["content-type"]?.startsWith("application/json")) return send(415, { error: "必须使用 JSON。" });
+    try {
+      const body = await parseBody(req);
+      const action = body?.action || "start";
+      if (action === "cancel") {
+        if (oneClickRepairAbort) {
+          oneClickRepairAbort.abort(new Error("USER_CANCELLED"));
+          oneClickRepairAbort = null;
+        }
+        if (oneClickRepairTask && oneClickRepairTask.phase !== "done") {
+          appendRepairLog(oneClickRepairTask, "用户已取消当前一键修复任务。");
+          updateRepairTask(oneClickRepairTask, { phase: "done", status: "cancelled", summary: "已取消本次一键检测并修复。" });
+        }
+        return send(200, oneClickRepairTask ?? createIdleRepairTask());
+      }
+      if (action === "undo") {
+        if (!oneClickRepairUndoSnapshot) {
+          return send(200, updateRepairTask(createIdleRepairTask(), {
+            taskId: randomUUID(),
+            phase: "done",
+            status: "unchanged",
+            summary: "没有可撤销的本轮修复快照。",
+            canUndo: false,
+          }));
+        }
+        if (changing || protectionChanging) return send(409, { error: "配置正在执行，请稍后再撤销。" });
+        changing = true;
+        const snap = oneClickRepairUndoSnapshot;
+        const task = updateRepairTask(createIdleRepairTask(), {
+          taskId: randomUUID(),
+          phase: "rolling_back",
+          status: "running",
+          summary: "正在撤销本轮修改…",
+        });
+        try {
+          if (snap.appliedSystemTimezone && timezoneSupported(process.platform)) {
+            const currentTz = await currentZone();
+            if (!sameTimezone(currentTz, snap.appliedSystemTimezone)) {
+              appendRepairLog(task, "检测到用户在修复后手动修改了系统时区，拒绝覆盖用户的新设置。");
+              return send(200, updateRepairTask(task, {
+                phase: "done",
+                status: "conflict",
+                summary: `检测到系统时区已被手动改为 ${currentTz}，已保留您的手动设置。`,
+                canUndo: true,
+              }));
+            }
+            if (snap.beforeSystemTimezone && !sameTimezone(currentTz, snap.beforeSystemTimezone)) {
+              await setZone(snap.beforeSystemTimezone);
+            }
+          }
+          if (snap.beforeProfile !== undefined) {
+            if (snap.beforeProfile === null) await rm(profileFile, { force: true });
+            else await saveProfile(snap.beforeProfile);
+          }
+          oneClickRepairUndoSnapshot = null;
+          appendRepairLog(task, "本轮修复已撤销，首次激活基线保持不变。");
+          return send(200, updateRepairTask(task, {
+            phase: "done",
+            status: "rolled_back",
+            summary: "已撤销本轮修复修改（首次保护基线已保留）。",
+            canUndo: false,
+          }));
+        } catch (undoErr) {
+          appendRepairLog(task, `撤销失败：${undoErr.message}`);
+          return send(200, updateRepairTask(task, {
+            phase: "done",
+            status: "recovery_required",
+            summary: `撤销未完成，已保留日志：${undoErr.message}`,
+            canUndo: true,
+          }));
+        } finally {
+          changing = false;
+        }
+      }
+      if (!["detect", "start", "recover"].includes(action)) {
+        return send(400, { error: "无效的一键修复操作。" });
+      }
+      const idempotencyKey = typeof body?.idempotencyKey === "string" && body.idempotencyKey.trim()
+        ? body.idempotencyKey.trim().slice(0, 128)
+        : randomUUID();
+      if (oneClickRepairInflightKeys.has(idempotencyKey)) {
+        return send(200, oneClickRepairInflightKeys.get(idempotencyKey));
+      }
+      const confirmSystemTimezone = body?.confirmSystemTimezone === true;
+      const task = updateRepairTask(createIdleRepairTask(), {
+        taskId: randomUUID(),
+        phase: "preflight",
+        status: "running",
+        summary: action === "detect" ? "正在执行只读预检…" : "正在执行一键检测并修复…",
+        canUndo: Boolean(oneClickRepairUndoSnapshot),
+      });
+      oneClickRepairInflightKeys.set(idempotencyKey, task);
+      const controller = new AbortController();
+      oneClickRepairAbort = controller;
+
+      // 异步执行，立即返回 taskId，避免阻塞或触发 5 秒前端请求超时。
+      void (async () => {
+        try {
+          appendRepairLog(task, "开始只读出口识别与策略预检…");
+          const resolved = await protection.detectReadOnly();
+          if (controller.signal.aborted) return;
+          const externalWarnings = [];
+          if (resolved.status !== "ready" || resolved.forbidApply || !resolved.diagnosticReference) {
+            externalWarnings.push(resolved.reason || "当前出口尚未就绪或存在策略限制，未执行任何写入。");
+            appendRepairLog(task, `预检未放行（${resolved.status}）：${resolved.reason || "禁止写入"}`);
+            updateRepairTask(task, {
+              phase: "done",
+              status: resolved.status === "blocked" ? "needs_authorization" : "read_only",
+              summary: resolved.reason || "当前环境暂不允许自动写入，仅保留只读检测结果。",
+              externalWarnings,
+              canUndo: Boolean(oneClickRepairUndoSnapshot),
+            });
+            return;
+          }
+
+          const ref = resolved.diagnosticReference;
+          const currentProfile = await readProfile();
+          const currentSysTz = timezoneSupported(process.platform) ? await currentZone().catch(() => null) : null;
+          const desiredSysTz = process.platform === "win32" ? ref.windowsTimezone : ref.timezone;
+          const sysTzDiff = Boolean(desiredSysTz && currentSysTz && !sameTimezone(currentSysTz, desiredSysTz));
+          const profileDiff = !currentProfile?.target ||
+            currentProfile.target.language !== ref.language ||
+            currentProfile.target.locale !== ref.locale ||
+            currentProfile.target.timezone !== ref.timezone;
+
+          const diffs = [];
+          if (profileDiff) {
+            diffs.push({
+              id: "gatewayProfile",
+              label: "出口目标配置（语言 / 区域 / 时区参考）",
+              before: currentProfile?.target ? `${currentProfile.target.language} / ${currentProfile.target.timezone || "—"}` : "未配置",
+              after: `${ref.language} / ${ref.timezone}`,
+              kind: "internal",
+              applied: false,
+            });
+          }
+          if (sysTzDiff) {
+            diffs.push({
+              id: "systemTimezone",
+              label: "系统全局时区",
+              before: currentSysTz || "未知",
+              after: desiredSysTz,
+              kind: "system_timezone",
+              applied: false,
+            });
+          }
+
+          if (diffs.length === 0) {
+            appendRepairLog(task, "所有可自动对齐项已与当前出口一致，无需写入。");
+            updateRepairTask(task, {
+              phase: "done",
+              status: "unchanged",
+              summary: "当前可修复配置已与出口一致，无需修改（零写入）。",
+              targetTimezone: desiredSysTz,
+              currentSystemTimezone: currentSysTz,
+              diffs: [],
+              externalWarnings,
+              canUndo: Boolean(oneClickRepairUndoSnapshot),
+            });
+            return;
+          }
+
+          if (action === "detect" || (sysTzDiff && !confirmSystemTimezone && !profileDiff)) {
+            updateRepairTask(task, {
+              phase: "awaiting_confirm",
+              status: "needs_confirmation",
+              summary: sysTzDiff
+                ? `检测到系统全局时区差异（${currentSysTz} → ${desiredSysTz}），请确认后再修改系统时区。`
+                : `检测到 ${diffs.length} 项可自动对齐差异，等待确认执行。`,
+              needsSystemTimezoneConfirm: sysTzDiff,
+              targetTimezone: desiredSysTz,
+              currentSystemTimezone: currentSysTz,
+              diffs,
+              externalWarnings,
+              canUndo: Boolean(oneClickRepairUndoSnapshot),
+            });
+            return;
+          }
+
+          if (changing || protectionChanging) {
+            updateRepairTask(task, {
+              phase: "done",
+              status: "error",
+              summary: "当前有其他保护操作正在执行，请稍后再试。",
+              diffs,
+              externalWarnings,
+            });
+            return;
+          }
+
+          changing = true;
+          updateRepairTask(task, {
+            phase: "applying",
+            status: "running",
+            summary: "正在按事务安全方式应用修复…",
+            targetTimezone: desiredSysTz,
+            currentSystemTimezone: currentSysTz,
+            diffs,
+          });
+          const roundSnapshot = {
+            beforeProfile: currentProfile ? structuredClone(currentProfile) : null,
+            beforeSystemTimezone: currentSysTz,
+            appliedSystemTimezone: null,
+          };
+          try {
+            if (profileDiff) {
+              const nextProfile = {
+                target: {
+                  language: ref.language,
+                  locale: ref.locale,
+                  timezone: ref.timezone,
+                  countryName: ref.countryName,
+                  city: ref.city,
+                },
+                updatedAt: new Date().toISOString(),
+              };
+              await saveProfile(nextProfile);
+              const readback = await readProfile();
+              if (readback?.target?.language !== ref.language || readback?.target?.timezone !== ref.timezone) {
+                throw new Error("出口目标配置回读校验不一致");
+              }
+              const item = diffs.find((d) => d.id === "gatewayProfile");
+              if (item) item.applied = true;
+              appendRepairLog(task, `已更新出口目标配置并完成回读校验（${ref.language} / ${ref.timezone}）。`);
+            }
+
+            if (sysTzDiff && confirmSystemTimezone && desiredSysTz) {
+              if (!await readBackup()) await saveBackup(currentSysTz);
+              await setZone(desiredSysTz);
+              const actualTz = await currentZone();
+              if (!sameTimezone(actualTz, desiredSysTz)) {
+                throw new Error(`系统时区回读不一致（实际 ${actualTz || "未知"}，预期 ${desiredSysTz}）`);
+              }
+              roundSnapshot.appliedSystemTimezone = desiredSysTz;
+              const item = diffs.find((d) => d.id === "systemTimezone");
+              if (item) item.applied = true;
+              appendRepairLog(task, `已按用户授权更新系统时区并回读校验通过（${desiredSysTz}）。`);
+            } else if (sysTzDiff && !confirmSystemTimezone) {
+              externalWarnings.push(`系统全局时区（${currentSysTz} → ${desiredSysTz}）未自动修改，需您明确确认后执行。`);
+            }
+
+            if (controller.signal.aborted) throw new Error("USER_CANCELLED");
+
+            updateRepairTask(task, { phase: "verifying", summary: "正在执行修复后复检…" });
+            if (protection.report().enabled) {
+              await protection.retest().catch(() => {});
+            }
+
+            oneClickRepairUndoSnapshot = roundSnapshot;
+            const appliedCount = diffs.filter((d) => d.applied).length;
+            updateRepairTask(task, {
+              phase: "done",
+              status: appliedCount > 0 ? "repaired" : "needs_confirmation",
+              summary: appliedCount > 0
+                ? (sysTzDiff && !confirmSystemTimezone
+                    ? `已完成 ${appliedCount} 项应用内修复；系统全局时区需您确认后再修改。`
+                    : `已完成 ${appliedCount} 项修复并通过回读复检，支持随时撤销本次修改。`)
+                : "需确认系统全局时区修改后再执行。",
+              needsSystemTimezoneConfirm: sysTzDiff && !confirmSystemTimezone,
+              targetTimezone: desiredSysTz,
+              currentSystemTimezone: timezoneSupported(process.platform) ? await currentZone().catch(() => currentSysTz) : currentSysTz,
+              diffs,
+              externalWarnings,
+              canUndo: Boolean(oneClickRepairUndoSnapshot),
+            });
+          } catch (applyErr) {
+            appendRepairLog(task, `修复过程失败，正在按本轮边界回滚：${applyErr.message}`);
+            updateRepairTask(task, { phase: "rolling_back", summary: "修复未完成，正在自动回滚本轮修改…" });
+            try {
+              if (roundSnapshot.appliedSystemTimezone && roundSnapshot.beforeSystemTimezone) {
+                await setZone(roundSnapshot.beforeSystemTimezone);
+              }
+              if (roundSnapshot.beforeProfile === null) await rm(profileFile, { force: true });
+              else await saveProfile(roundSnapshot.beforeProfile);
+              updateRepairTask(task, {
+                phase: "done",
+                status: controller.signal.aborted ? "cancelled" : "rolled_back",
+                summary: controller.signal.aborted
+                  ? "已取消并回滚本轮修改。"
+                  : `修复失败并已自动回滚本轮修改：${applyErr.message}`,
+                diffs,
+                externalWarnings,
+                canUndo: Boolean(oneClickRepairUndoSnapshot),
+              });
+            } catch (rbErr) {
+              appendRepairLog(task, `本轮回滚失败：${rbErr.message}`);
+              updateRepairTask(task, {
+                phase: "done",
+                status: "recovery_required",
+                summary: `回滚未完成，已停止后续写入并保留日志：${rbErr.message}`,
+                diffs,
+                externalWarnings,
+              });
+            }
+          } finally {
+            changing = false;
+          }
+        } catch (unexpected) {
+          appendRepairLog(task, `一键修复异常：${unexpected.message}`);
+          updateRepairTask(task, {
+            phase: "done",
+            status: "error",
+            summary: `一键修复执行异常：${unexpected.message}`,
+          });
+        } finally {
+          if (oneClickRepairAbort === controller) oneClickRepairAbort = null;
+          setTimeout(() => oneClickRepairInflightKeys.delete(idempotencyKey), 5000).unref?.();
+        }
+      })();
+
+      return send(200, task);
+    } catch (error) {
+      return send(400, { error: error.message });
+    }
   }
   if (req.url === "/claude-desktop") {
     if (req.method === "GET") return send(200, desktopLauncher.snapshot());

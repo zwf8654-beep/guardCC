@@ -1,0 +1,2996 @@
+{
+  "fixtureVersion": 2,
+  "repo": "https://github.com/zwf8654-beep/guardCC",
+  "tag": "v0.3.8",
+  "commit": "b412e4377414fcad45e5a86a59c2fe89e998d11f",
+  "purpose": "开发与发布 v0.3.9。顶层 tag 和 commit 仅对应旧版测试基线，实际发布版本只取 releaseChecks.target。所有地区均为离线样本，不得用作产品默认。",
+  "readme": {
+    "scope": "所有用例相互隔离。samples 逐条单独冷启动并乱序重跑，单条映射测试只注入 exit 和时钟。id、expect、expectedLegacy、样本顺序均不得输入待测函数。输出投影后逐字段比较。禁止在产品代码按样本特判。",
+    "expected": "expect 表示诊断参考值。referenceLocale 是 v0.3.8 映射表的首选参考，不推断个人偏好。offsetMinutes 与 JS getTimezoneOffset 同号。at 用于冻结测试时钟，连续采样使用新的标识和递增逻辑时间。",
+    "routeCases": "以 any 模式、无锚点、通道与策略允许、无配置偏差开始。每一步独立采集，current 指向应匹配的 samples[].expect。IP 同步核对 exit.primary.ip。只读检测、健康复检不触发配置写入。相同 IP 也可能要重新采样。事件名是测试适配器输入。",
+    "policyCases": "anchor 和 observed 均引用样本 id。以其 primary 建立原锚点和当前观测。核验原策略输出及锚点保持。锁定冲突时只能展示新观测，不能接受为新目标。安全处理独立于修复写入。",
+    "guardCases": "从 base 的 exit 和 at 深拷贝。primaryPatch 仅合并到 primary，exitPatch 仅合并到 exit 顶层，context 为额外注入条件。previous 仅用于提供已过期历史。无法确认或受限时 forbidApply 为 true，可信单字段可单独展示。 缺少的 patch 视为空对象。context 中显式的 null 表示模拟该依赖无返回值。",
+    "eventCases": "按数组顺序注入异步事件。代号只供测试驱动跟踪请求。状态投影通过可观察结果断言。新请求或用户操作令相关旧请求失效。 测试会话开始时监控已开启，无配置偏差。discard 指丢弃的响应集合，rejectedPlan 指被阻止的旧计划。stop 后禁止重启或写入。",
+    "repairCases": "每次重置独立内存适配器。applyCount 只计正向配置变更，rollbackCount 另计回滚尝试，检测和事务日志不计。默认同一轮修复仅有一个可修字段。真实系统、网络和第三方数据始终只读。 先浅合并 repairDefaults 与 overrides，revision 数字均为测试值。恢复未完成时先恢复，blockFurtherWrites 不限制明确的恢复操作。status 描述修复任务，整体健康另行判定。",
+    "legacyReplay": "使用本文件内置的合成输入和采样时间，独立复算 v0.3.8 评分。该组分数和地理数据不能参与动态默认值或新版期望值。",
+    "releaseChecks": "单独做发布前后核验。preserve 为从 GitHub 读取的 v0.3.8 原始标签、附件及摘要元数据。target 为计划中的 v0.3.9，不能当成已发布。updateCases 和 preflightCases 仅作离线测试。"
+  },
+  "releaseChecks": {
+    "schemaVersion": 1,
+    "repository": "zwf8654-beep/guardCC",
+    "scope": "v0.3.8 是只读基线。唯一发布目标为 v0.3.9。离线测试仅读取模拟数据。发布前后由单独的只读校验步骤获取指定仓库的实际元数据，校验脚本不可推送、改标签或修改发布记录。",
+    "preserve": {
+      "tag": "v0.3.8",
+      "tagObject": "b89a6efb4bfa6a2683aa2504a8142eccc7b758fc",
+      "commit": "b412e4377414fcad45e5a86a59c2fe89e998d11f",
+      "releaseId": 483465190,
+      "releaseUrl": "https://github.com/zwf8654-beep/guardCC/releases/tag/v0.3.8",
+      "releaseName": "海外集中站guard-CC v0.3.8",
+      "draft": false,
+      "prerelease": false,
+      "assets": [
+        {
+          "id": 885818542,
+          "name": "guardCC-0.3.8-arm64.dmg",
+          "bytes": 71422551,
+          "sha256": "b2b97f490409f5a03b643b39acb3584dfdc11288d926f74f5224c26a2335ba65"
+        },
+        {
+          "id": 885818549,
+          "name": "guardCC-0.3.8-source.zip",
+          "bytes": 10640373,
+          "sha256": "829ac2927420e63860765da28fbb37d5f62f8b65aff43681a789c81e9e0e0fee"
+        },
+        {
+          "id": 885818544,
+          "name": "guardCC-macOS-arm64.zip",
+          "bytes": 61259852,
+          "sha256": "912aa92ca4ddb66f6e93e779b4bd51ca5d945e291130b62a81b20b445f7eef80"
+        },
+        {
+          "id": 885818547,
+          "name": "guardCC-Setup-0.3.8.exe",
+          "bytes": 33905088,
+          "sha256": "51b57dbea1a00b97dcd2f678f6a4ea66f4636d03b1f175d593344d9f9887e01a"
+        },
+        {
+          "id": 885818546,
+          "name": "guardCC-Windows-x64.zip",
+          "bytes": 54637309,
+          "sha256": "81b999ea921e1b08862f1b987d38434a71537d3928b7b1c20b6d09558e584d69"
+        },
+        {
+          "id": 885818621,
+          "name": "SHA256SUMS.txt",
+          "bytes": 451,
+          "sha256": "32ffac7495f4e6c8350bfbad32103cf834bc6ce1db3051345b412caf77062f33"
+        }
+      ],
+      "alsoCompareBeforeAndAfter": [
+        "releaseBody",
+        "tagObject",
+        "releaseId",
+        "assetIds",
+        "assetNames",
+        "assetSizes",
+        "assetDigests",
+        "assetDownloadUrls"
+      ],
+      "ignoreVolatile": [
+        "download_count",
+        "is_latest"
+      ]
+    },
+    "target": {
+      "tag": "v0.3.9",
+      "version": "0.3.9",
+      "draft": false,
+      "prerelease": false,
+      "makeLatest": true,
+      "branch": "main",
+      "notesFile": "docs/releases/v0.3.9.md",
+      "workflow": ".github/workflows/release-desktop.yml",
+      "requireDistinctReleaseId": true,
+      "requireNewMainCommit": true,
+      "allowReplacingPublishedAssets": false,
+      "requiredAssets": [
+        "guardCC-Setup-0.3.9.exe",
+        "guardCC-Windows-x64.zip",
+        "guardCC-0.3.9-arm64.dmg",
+        "guardCC-macOS-arm64.zip",
+        "guardCC-0.3.9-source.zip",
+        "SHA256SUMS.txt"
+      ],
+      "intelMac": {
+        "when": "仅实际完成 x64 构建及相应验证后成对加入。未验证时须注明缺项。",
+        "assets": [
+          "guardCC-0.3.9-x64.dmg",
+          "guardCC-macOS-x64.zip"
+        ]
+      },
+      "checksums": {
+        "file": "SHA256SUMS.txt",
+        "algorithm": "sha256",
+        "cover": "全部随发行版上传的 EXE、DMG 和 ZIP，逐个校验。排除校验文件自身和 GitHub 自动生成的归档。"
+      }
+    },
+    "updateTestRules": "对每例新建检查器，注入模拟的 v0.3.9 正式版和对应资产，使用真实项目规则生成下载 URL，禁止联网或真实安装。默认提供 requiredAssets。releaseOverride 中的 draft、prerelease 直接覆盖，omit 删除指定名称。assetName 为 null 表示不能提供任何升级包。安装版本为 0.3.8 时回放旧版代码，同时测试新实现的比较逻辑。Intel Mac 另按新实现与真实构建能力验证。",
+    "updateCases": [
+      {
+        "id": "windows-upgrade",
+        "platform": "win32",
+        "arch": "x64",
+        "installed": "0.3.8",
+        "releaseOverride": {},
+        "expect": {
+          "status": "available",
+          "assetName": "guardCC-Setup-0.3.9.exe",
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "mac-upgrade",
+        "platform": "darwin",
+        "arch": "arm64",
+        "installed": "0.3.8",
+        "releaseOverride": {},
+        "expect": {
+          "status": "available",
+          "assetName": "guardCC-0.3.9-arm64.dmg",
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "same-version",
+        "platform": "win32",
+        "arch": "x64",
+        "installed": "0.3.9",
+        "releaseOverride": {},
+        "expect": {
+          "status": "current",
+          "assetName": null,
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "no-downgrade",
+        "platform": "darwin",
+        "arch": "arm64",
+        "installed": "0.4.0",
+        "releaseOverride": {},
+        "expect": {
+          "status": "current",
+          "assetName": null,
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "skip-draft",
+        "platform": "win32",
+        "arch": "x64",
+        "installed": "0.3.8",
+        "releaseOverride": {
+          "draft": true
+        },
+        "expect": {
+          "status": "no-release",
+          "assetName": null,
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "skip-prerelease",
+        "platform": "darwin",
+        "arch": "arm64",
+        "installed": "0.3.8",
+        "releaseOverride": {
+          "prerelease": true
+        },
+        "expect": {
+          "status": "no-release",
+          "assetName": null,
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "windows-missing",
+        "platform": "win32",
+        "arch": "x64",
+        "installed": "0.3.8",
+        "releaseOverride": {
+          "omit": [
+            "guardCC-Setup-0.3.9.exe",
+            "guardCC-Windows-x64.zip"
+          ]
+        },
+        "expect": {
+          "status": "pending",
+          "assetName": null,
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "mac-missing",
+        "platform": "darwin",
+        "arch": "arm64",
+        "installed": "0.3.8",
+        "releaseOverride": {
+          "omit": [
+            "guardCC-0.3.9-arm64.dmg",
+            "guardCC-macOS-arm64.zip"
+          ]
+        },
+        "expect": {
+          "status": "pending",
+          "assetName": null,
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "windows-zip",
+        "platform": "win32",
+        "arch": "x64",
+        "installed": "0.3.8",
+        "releaseOverride": {
+          "omit": [
+            "guardCC-Setup-0.3.9.exe"
+          ]
+        },
+        "expect": {
+          "status": "available",
+          "assetName": "guardCC-Windows-x64.zip",
+          "autoInstall": false
+        }
+      },
+      {
+        "id": "mac-zip",
+        "platform": "darwin",
+        "arch": "arm64",
+        "installed": "0.3.8",
+        "releaseOverride": {
+          "omit": [
+            "guardCC-0.3.9-arm64.dmg"
+          ]
+        },
+        "expect": {
+          "status": "available",
+          "assetName": "guardCC-macOS-arm64.zip",
+          "autoInstall": false
+        }
+      }
+    ],
+    "preflightCases": [
+      {
+        "id": "new-tag-free",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": false,
+          "releaseState": "absent",
+          "mainValidated": true,
+          "ciPassed": true
+        },
+        "expect": "create_new_tag_once"
+      },
+      {
+        "id": "published-same",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": true,
+          "releaseState": "published",
+          "sameCommit": true,
+          "sameAssets": true
+        },
+        "expect": "verify_only"
+      },
+      {
+        "id": "unrelated-target",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": true,
+          "releaseState": "published",
+          "sameCommit": false
+        },
+        "expect": "stop_on_conflict"
+      },
+      {
+        "id": "unexpected-tag",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": true,
+          "releaseState": "absent",
+          "sameCommit": false
+        },
+        "expect": "stop_on_conflict"
+      },
+      {
+        "id": "existing-own-draft",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": true,
+          "releaseState": "draft",
+          "sameCommit": true,
+          "ownedByCurrentRun": true
+        },
+        "expect": "verify_before_resuming_original_run"
+      },
+      {
+        "id": "existing-unknown-draft",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": true,
+          "releaseState": "draft",
+          "ownedByCurrentRun": false
+        },
+        "expect": "stop_on_conflict"
+      },
+      {
+        "id": "old-release-changed",
+        "input": {
+          "oldMatches": false,
+          "targetTagExists": false,
+          "releaseState": "absent"
+        },
+        "expect": "stop_without_mutating_old"
+      },
+      {
+        "id": "build-failed",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": false,
+          "releaseState": "absent",
+          "mainValidated": true,
+          "ciPassed": false
+        },
+        "expect": "no_tag_until_fixed"
+      },
+      {
+        "id": "unmerged",
+        "input": {
+          "oldMatches": true,
+          "targetTagExists": false,
+          "releaseState": "absent",
+          "mainValidated": false,
+          "ciPassed": true
+        },
+        "expect": "no_tag_until_merged"
+      }
+    ]
+  },
+  "samples": [
+    {
+      "id": "tokyo",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.11",
+          "countryCode": "JP",
+          "region": "Tokyo",
+          "city": "Tokyo",
+          "timezone": "Asia/Tokyo",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "JP",
+        "timezone": "Asia/Tokyo",
+        "windowsTimezone": "Tokyo Standard Time",
+        "referenceLocale": "ja-JP",
+        "offsetMinutes": -540
+      }
+    },
+    {
+      "id": "singapore",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.12",
+          "countryCode": "SG",
+          "region": "Singapore",
+          "city": "Singapore",
+          "timezone": "Asia/Singapore",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "SG",
+        "timezone": "Asia/Singapore",
+        "windowsTimezone": "Singapore Standard Time",
+        "referenceLocale": "en-SG",
+        "offsetMinutes": -480
+      }
+    },
+    {
+      "id": "los-angeles",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.13",
+          "countryCode": "US",
+          "region": "California",
+          "city": "Los Angeles",
+          "timezone": "America/Los_Angeles",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "US",
+        "timezone": "America/Los_Angeles",
+        "windowsTimezone": "Pacific Standard Time",
+        "referenceLocale": "en-US",
+        "offsetMinutes": 480
+      }
+    },
+    {
+      "id": "new-york",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.14",
+          "countryCode": "US",
+          "region": "New York",
+          "city": "New York",
+          "timezone": "America/New_York",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "US",
+        "timezone": "America/New_York",
+        "windowsTimezone": "Eastern Standard Time",
+        "referenceLocale": "en-US",
+        "offsetMinutes": 300
+      }
+    },
+    {
+      "id": "london",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.15",
+          "countryCode": "GB",
+          "region": "England",
+          "city": "London",
+          "timezone": "Europe/London",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "GB",
+        "timezone": "Europe/London",
+        "windowsTimezone": "GMT Standard Time",
+        "referenceLocale": "en-GB",
+        "offsetMinutes": 0
+      }
+    },
+    {
+      "id": "seoul",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.16",
+          "countryCode": "KR",
+          "region": "Seoul",
+          "city": "Seoul",
+          "timezone": "Asia/Seoul",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "KR",
+        "timezone": "Asia/Seoul",
+        "windowsTimezone": "Korea Standard Time",
+        "referenceLocale": "ko-KR",
+        "offsetMinutes": -540
+      }
+    },
+    {
+      "id": "berlin",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.17",
+          "countryCode": "DE",
+          "region": "Berlin",
+          "city": "Berlin",
+          "timezone": "Europe/Berlin",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "DE",
+        "timezone": "Europe/Berlin",
+        "windowsTimezone": "W. Europe Standard Time",
+        "referenceLocale": "de-DE",
+        "offsetMinutes": -60
+      }
+    },
+    {
+      "id": "kolkata",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.18",
+          "countryCode": "IN",
+          "region": "West Bengal",
+          "city": "Kolkata",
+          "timezone": "Asia/Kolkata",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "IN",
+        "timezone": "Asia/Kolkata",
+        "windowsTimezone": "India Standard Time",
+        "referenceLocale": "en-IN",
+        "offsetMinutes": -330
+      }
+    },
+    {
+      "id": "sydney",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.19",
+          "countryCode": "AU",
+          "region": "New South Wales",
+          "city": "Sydney",
+          "timezone": "Australia/Sydney",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "AU",
+        "timezone": "Australia/Sydney",
+        "windowsTimezone": "AUS Eastern Standard Time",
+        "referenceLocale": "en-AU",
+        "offsetMinutes": -660
+      }
+    },
+    {
+      "id": "auckland",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.20",
+          "countryCode": "NZ",
+          "region": "Auckland",
+          "city": "Auckland",
+          "timezone": "Pacific/Auckland",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "NZ",
+        "timezone": "Pacific/Auckland",
+        "windowsTimezone": "New Zealand Standard Time",
+        "referenceLocale": "en-NZ",
+        "offsetMinutes": -780
+      }
+    },
+    {
+      "id": "toronto",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.21",
+          "countryCode": "CA",
+          "region": "Ontario",
+          "city": "Toronto",
+          "timezone": "America/Toronto",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "CA",
+        "timezone": "America/Toronto",
+        "windowsTimezone": "Eastern Standard Time",
+        "referenceLocale": "en-CA",
+        "offsetMinutes": 300
+      }
+    },
+    {
+      "id": "taipei",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.22",
+          "countryCode": "TW",
+          "region": "Taipei",
+          "city": "Taipei",
+          "timezone": "Asia/Taipei",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "TW",
+        "timezone": "Asia/Taipei",
+        "windowsTimezone": "Taipei Standard Time",
+        "referenceLocale": "zh-TW",
+        "offsetMinutes": -480
+      }
+    },
+    {
+      "id": "tokyo-new-ip",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.23",
+          "countryCode": "JP",
+          "region": "Tokyo",
+          "city": "Tokyo",
+          "timezone": "Asia/Tokyo",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "JP",
+        "timezone": "Asia/Tokyo",
+        "windowsTimezone": "Tokyo Standard Time",
+        "referenceLocale": "ja-JP",
+        "offsetMinutes": -540
+      }
+    },
+    {
+      "id": "san-diego",
+      "at": "2026-01-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.24",
+          "countryCode": "US",
+          "region": "California",
+          "city": "San Diego",
+          "timezone": "America/Los_Angeles",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "US",
+        "timezone": "America/Los_Angeles",
+        "windowsTimezone": "Pacific Standard Time",
+        "referenceLocale": "en-US",
+        "offsetMinutes": 480
+      }
+    },
+    {
+      "id": "los-angeles-jul",
+      "at": "2026-07-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.13",
+          "countryCode": "US",
+          "region": "California",
+          "city": "Los Angeles",
+          "timezone": "America/Los_Angeles",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "US",
+        "timezone": "America/Los_Angeles",
+        "windowsTimezone": "Pacific Standard Time",
+        "referenceLocale": "en-US",
+        "offsetMinutes": 420
+      }
+    },
+    {
+      "id": "new-york-jul",
+      "at": "2026-07-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.14",
+          "countryCode": "US",
+          "region": "New York",
+          "city": "New York",
+          "timezone": "America/New_York",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "US",
+        "timezone": "America/New_York",
+        "windowsTimezone": "Eastern Standard Time",
+        "referenceLocale": "en-US",
+        "offsetMinutes": 240
+      }
+    },
+    {
+      "id": "london-jul",
+      "at": "2026-07-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.15",
+          "countryCode": "GB",
+          "region": "England",
+          "city": "London",
+          "timezone": "Europe/London",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "GB",
+        "timezone": "Europe/London",
+        "windowsTimezone": "GMT Standard Time",
+        "referenceLocale": "en-GB",
+        "offsetMinutes": -60
+      }
+    },
+    {
+      "id": "sydney-jul",
+      "at": "2026-07-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.19",
+          "countryCode": "AU",
+          "region": "New South Wales",
+          "city": "Sydney",
+          "timezone": "Australia/Sydney",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "AU",
+        "timezone": "Australia/Sydney",
+        "windowsTimezone": "AUS Eastern Standard Time",
+        "referenceLocale": "en-AU",
+        "offsetMinutes": -600
+      }
+    },
+    {
+      "id": "auckland-jul",
+      "at": "2026-07-15T12:00:00Z",
+      "exit": {
+        "primary": {
+          "ip": "192.0.2.20",
+          "countryCode": "NZ",
+          "region": "Auckland",
+          "city": "Auckland",
+          "timezone": "Pacific/Auckland",
+          "hosting": false
+        },
+        "consistentCountry": true
+      },
+      "expect": {
+        "countryCode": "NZ",
+        "timezone": "Pacific/Auckland",
+        "windowsTimezone": "New Zealand Standard Time",
+        "referenceLocale": "en-NZ",
+        "offsetMinutes": -720
+      }
+    }
+  ],
+  "routeCases": [
+    {
+      "id": "cross-border",
+      "title": "未锁定，连续切换不同国家与地区",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "tokyo",
+          "expect": {
+            "current": "tokyo",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "singapore",
+          "expect": {
+            "current": "singapore",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "los-angeles",
+          "expect": {
+            "current": "los-angeles",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "reconnect",
+          "sample": "london",
+          "expect": {
+            "current": "london",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "oneClick",
+          "sample": "london",
+          "expect": {
+            "current": "london",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "two-zones",
+      "title": "同一国家更换时区",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "los-angeles",
+          "expect": {
+            "current": "los-angeles",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "new-york",
+          "expect": {
+            "current": "new-york",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "los-angeles",
+          "expect": {
+            "current": "los-angeles",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-offset",
+      "title": "偏移相同，时区名称和语言参考不同",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "singapore",
+          "expect": {
+            "current": "singapore",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "taipei",
+          "expect": {
+            "current": "taipei",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "singapore",
+          "expect": {
+            "current": "singapore",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-offset-nine",
+      "title": "相同偏移与不同国家的另一组样本",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "seoul",
+          "expect": {
+            "current": "seoul",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "tokyo",
+          "expect": {
+            "current": "tokyo",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-city-new-ip",
+      "title": "同城换 IP，采集新的证据，配置无差异",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "tokyo",
+          "expect": {
+            "current": "tokyo",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "poll",
+          "sample": "tokyo-new-ip",
+          "expect": {
+            "current": "tokyo-new-ip",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "oneClick",
+          "sample": "tokyo-new-ip",
+          "expect": {
+            "current": "tokyo-new-ip",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "wake-network",
+      "title": "睡眠后网络已改变，保留用户界面语言",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "berlin",
+          "expect": {
+            "current": "berlin",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "wake",
+          "sample": "kolkata",
+          "expect": {
+            "current": "kolkata",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "reconnect",
+          "sample": "sydney",
+          "expect": {
+            "current": "sydney",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock-la",
+      "title": "同一出口进入夏令时",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "los-angeles",
+          "expect": {
+            "current": "los-angeles",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "wake",
+          "sample": "los-angeles-jul",
+          "expect": {
+            "current": "los-angeles-jul",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock-gb",
+      "title": "同一出口跨越零偏移与夏令时",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "london",
+          "expect": {
+            "current": "london",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "poll",
+          "sample": "london-jul",
+          "expect": {
+            "current": "london-jul",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "clock-au",
+      "title": "南半球时令变化",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "sydney",
+          "expect": {
+            "current": "sydney",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "wake",
+          "sample": "sydney-jul",
+          "expect": {
+            "current": "sydney-jul",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "same-win-zone",
+      "title": "两个国家共用同一 Windows 时区 ID",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "toronto",
+          "expect": {
+            "current": "toronto",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "nodeChange",
+          "sample": "new-york",
+          "expect": {
+            "current": "new-york",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "route-label",
+      "title": "节点显示名和出口实测矛盾，跟随本轮可靠观测",
+      "steps": [
+        {
+          "trigger": "startup",
+          "sample": "auckland",
+          "nodeLabel": "Tokyo 01",
+          "expect": {
+            "current": "auckland",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        },
+        {
+          "trigger": "oneClick",
+          "sample": "auckland",
+          "nodeLabel": "Tokyo 01",
+          "expect": {
+            "current": "auckland",
+            "freshSample": true,
+            "applyCount": 0
+          }
+        }
+      ]
+    }
+  ],
+  "policyCases": [
+    {
+      "id": "policy-any",
+      "mode": "any",
+      "anchor": null,
+      "observed": "singapore",
+      "expect": {
+        "allowed": true,
+        "violation": null,
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-country-match",
+      "mode": "country",
+      "anchor": "los-angeles",
+      "observed": "new-york",
+      "expect": {
+        "allowed": true,
+        "violation": null,
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-country-block",
+      "mode": "country",
+      "anchor": "tokyo",
+      "observed": "seoul",
+      "expect": {
+        "allowed": false,
+        "violation": "country_drift",
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-region-match",
+      "mode": "region",
+      "anchor": "los-angeles",
+      "observed": "san-diego",
+      "expect": {
+        "allowed": true,
+        "violation": null,
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-region-block",
+      "mode": "region",
+      "anchor": "los-angeles",
+      "observed": "new-york",
+      "expect": {
+        "allowed": false,
+        "violation": "region_drift",
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-city-match",
+      "mode": "city",
+      "anchor": "tokyo",
+      "observed": "tokyo-new-ip",
+      "expect": {
+        "allowed": true,
+        "violation": null,
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-city-block",
+      "mode": "city",
+      "anchor": "los-angeles",
+      "observed": "san-diego",
+      "expect": {
+        "allowed": false,
+        "violation": "city_drift",
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-static-match",
+      "mode": "static",
+      "anchor": "london",
+      "observed": "london-jul",
+      "expect": {
+        "allowed": true,
+        "violation": null,
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    },
+    {
+      "id": "policy-static-block",
+      "mode": "static",
+      "anchor": "tokyo",
+      "observed": "tokyo-new-ip",
+      "expect": {
+        "allowed": false,
+        "violation": "ip_drift",
+        "anchorUnchanged": true,
+        "applyCount": 0
+      }
+    }
+  ],
+  "guardCases": [
+    {
+      "id": "cold-empty",
+      "base": "tokyo",
+      "previous": null,
+      "exitPatch": {
+        "primary": null
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "current": null
+      }
+    },
+    {
+      "id": "no-ip",
+      "base": "singapore",
+      "previous": "berlin",
+      "primaryPatch": {
+        "ip": null
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "current": null
+      }
+    },
+    {
+      "id": "missing-code",
+      "base": "tokyo",
+      "previous": "berlin",
+      "primaryPatch": {
+        "countryCode": null
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "current": null
+      }
+    },
+    {
+      "id": "geo-disagreement",
+      "base": "seoul",
+      "previous": "berlin",
+      "exitPatch": {
+        "consistentCountry": false
+      },
+      "expect": {
+        "status": "conflict",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "current": null
+      }
+    },
+    {
+      "id": "two-zones-disagree",
+      "base": "los-angeles",
+      "previous": "berlin",
+      "context": {
+        "secondTrustedZone": "America/New_York"
+      },
+      "expect": {
+        "status": "conflict",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "usableTimezone": null
+      }
+    },
+    {
+      "id": "multi-zone-missing",
+      "base": "los-angeles",
+      "previous": "berlin",
+      "primaryPatch": {
+        "timezone": null
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "usableTimezone": null
+      }
+    },
+    {
+      "id": "zone-invalid",
+      "base": "london",
+      "previous": "berlin",
+      "primaryPatch": {
+        "timezone": "Invalid/Local"
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "usableTimezone": null
+      }
+    },
+    {
+      "id": "lookup-expired",
+      "base": "singapore",
+      "previous": "berlin",
+      "context": {
+        "ageMs": 120000,
+        "ttlMs": 30000
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "current": null
+      }
+    },
+    {
+      "id": "timed-out",
+      "base": "tokyo",
+      "previous": "berlin",
+      "context": {
+        "lookupError": "ETIMEDOUT"
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "current": null
+      }
+    },
+    {
+      "id": "unsupported-by-policy",
+      "base": "sydney",
+      "previous": "berlin",
+      "context": {
+        "regionSupport": "unsupported"
+      },
+      "expect": {
+        "status": "blocked",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "current": null
+      }
+    },
+    {
+      "id": "breaker-already-active",
+      "base": "tokyo",
+      "previous": "berlin",
+      "context": {
+        "circuitBreakActive": true
+      },
+      "expect": {
+        "status": "blocked",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "circuitBreakPreserved": true
+      }
+    },
+    {
+      "id": "unbound-lock",
+      "base": "singapore",
+      "previous": "berlin",
+      "context": {
+        "mode": "static",
+        "anchor": null,
+        "action": "readOnly"
+      },
+      "expect": {
+        "status": "needsAnchor",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "anchor": null
+      }
+    },
+    {
+      "id": "no-windows-map",
+      "base": "toronto",
+      "previous": "berlin",
+      "context": {
+        "platform": "win32",
+        "windowsZoneLookup": null
+      },
+      "expect": {
+        "status": "unsupportedField",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "usableTimezone": "America/Toronto",
+        "windowsTimezone": null
+      }
+    },
+    {
+      "id": "no-language-map",
+      "base": "kolkata",
+      "previous": "berlin",
+      "context": {
+        "referenceLocaleLookup": null
+      },
+      "expect": {
+        "status": "unsupportedField",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "usableTimezone": "Asia/Kolkata",
+        "referenceLocale": null
+      }
+    },
+    {
+      "id": "conflicting-paths",
+      "base": "singapore",
+      "previous": "berlin",
+      "context": {
+        "sameRouteRequired": true,
+        "browserSample": "singapore",
+        "clientSample": "tokyo"
+      },
+      "expect": {
+        "status": "conflict",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "unifiedTarget": null
+      }
+    },
+    {
+      "id": "route-checking",
+      "base": "london",
+      "previous": "berlin",
+      "context": {
+        "tunRequired": true,
+        "tunStatus": "checking"
+      },
+      "expect": {
+        "status": "pending",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "directFallback": false
+      }
+    },
+    {
+      "id": "proxy-unavailable",
+      "base": "tokyo",
+      "previous": "berlin",
+      "context": {
+        "explicitProxy": true,
+        "proxyAvailable": false
+      },
+      "expect": {
+        "status": "blocked",
+        "forbidApply": true,
+        "historyIsCurrent": false,
+        "directFallback": false
+      }
+    }
+  ],
+  "eventCases": [
+    {
+      "id": "late-first",
+      "events": [
+        {
+          "event": "begin",
+          "request": "A",
+          "sample": "tokyo",
+          "trigger": "startup"
+        },
+        {
+          "event": "begin",
+          "request": "B",
+          "sample": "singapore",
+          "trigger": "nodeChange"
+        },
+        {
+          "event": "resolve",
+          "request": "B"
+        },
+        {
+          "event": "resolve",
+          "request": "A"
+        }
+      ],
+      "expect": {
+        "current": "singapore",
+        "discard": [
+          "A"
+        ],
+        "applyCount": 0,
+        "acceptedRequest": "B"
+      }
+    },
+    {
+      "id": "back-to-first-ip",
+      "events": [
+        {
+          "event": "begin",
+          "request": "A1",
+          "sample": "tokyo",
+          "trigger": "startup"
+        },
+        {
+          "event": "begin",
+          "request": "B",
+          "sample": "singapore",
+          "trigger": "nodeChange"
+        },
+        {
+          "event": "begin",
+          "request": "A2",
+          "sample": "tokyo",
+          "trigger": "nodeChange"
+        },
+        {
+          "event": "resolve",
+          "request": "A2"
+        },
+        {
+          "event": "resolve",
+          "request": "A1"
+        },
+        {
+          "event": "resolve",
+          "request": "B"
+        }
+      ],
+      "expect": {
+        "current": "tokyo",
+        "discard": [
+          "A1",
+          "B"
+        ],
+        "applyCount": 0,
+        "acceptedRequest": "A2"
+      }
+    },
+    {
+      "id": "cancel-detection",
+      "events": [
+        {
+          "event": "begin",
+          "request": "R",
+          "sample": "berlin",
+          "trigger": "oneClick"
+        },
+        {
+          "event": "cancel"
+        },
+        {
+          "event": "resolve",
+          "request": "R"
+        }
+      ],
+      "expect": {
+        "current": null,
+        "discard": [
+          "R"
+        ],
+        "applyCount": 0,
+        "cancelled": true
+      }
+    },
+    {
+      "id": "manual-stop",
+      "events": [
+        {
+          "event": "begin",
+          "request": "R",
+          "sample": "kolkata",
+          "trigger": "oneClick"
+        },
+        {
+          "event": "stop"
+        },
+        {
+          "event": "resolve",
+          "request": "R"
+        },
+        {
+          "event": "wake"
+        },
+        {
+          "event": "reconnect"
+        }
+      ],
+      "expect": {
+        "current": null,
+        "discard": [
+          "R"
+        ],
+        "applyCount": 0,
+        "protectionEnabled": false,
+        "restartCount": 0
+      }
+    },
+    {
+      "id": "profile-switch",
+      "events": [
+        {
+          "event": "begin",
+          "request": "R1",
+          "sample": "los-angeles",
+          "trigger": "oneClick"
+        },
+        {
+          "event": "profileChanged"
+        },
+        {
+          "event": "begin",
+          "request": "R2",
+          "sample": "new-york",
+          "trigger": "refresh"
+        },
+        {
+          "event": "resolve",
+          "request": "R1"
+        },
+        {
+          "event": "resolve",
+          "request": "R2"
+        }
+      ],
+      "expect": {
+        "current": "new-york",
+        "discard": [
+          "R1"
+        ],
+        "applyCount": 0,
+        "acceptedRequest": "R2"
+      }
+    },
+    {
+      "id": "restart-stale-cache",
+      "events": [
+        {
+          "event": "begin",
+          "request": "R1",
+          "sample": "london",
+          "trigger": "startup"
+        },
+        {
+          "event": "resolve",
+          "request": "R1"
+        },
+        {
+          "event": "restart"
+        },
+        {
+          "event": "firstProbeFailed"
+        }
+      ],
+      "expect": {
+        "current": null,
+        "discard": [],
+        "applyCount": 0,
+        "historyOnly": "london",
+        "status": "pending"
+      }
+    },
+    {
+      "id": "mid-plan-change",
+      "events": [
+        {
+          "event": "begin",
+          "request": "X",
+          "sample": "seoul",
+          "trigger": "oneClick"
+        },
+        {
+          "event": "resolve",
+          "request": "X"
+        },
+        {
+          "event": "planPrepared",
+          "request": "X"
+        },
+        {
+          "event": "begin",
+          "request": "Y",
+          "sample": "sydney",
+          "trigger": "nodeChange"
+        },
+        {
+          "event": "resolve",
+          "request": "Y"
+        },
+        {
+          "event": "tryCommit",
+          "request": "X"
+        }
+      ],
+      "expect": {
+        "current": "sydney",
+        "discard": [],
+        "applyCount": 0,
+        "rejectedPlan": "X",
+        "acceptedRequest": "Y"
+      }
+    },
+    {
+      "id": "late-old-error",
+      "events": [
+        {
+          "event": "begin",
+          "request": "R1",
+          "sample": "tokyo",
+          "trigger": "startup"
+        },
+        {
+          "event": "begin",
+          "request": "R2",
+          "sample": "toronto",
+          "trigger": "nodeChange"
+        },
+        {
+          "event": "resolve",
+          "request": "R2"
+        },
+        {
+          "event": "reject",
+          "request": "R1",
+          "reason": "timeout"
+        }
+      ],
+      "expect": {
+        "current": "toronto",
+        "discard": [
+          "R1"
+        ],
+        "applyCount": 0,
+        "acceptedRequest": "R2"
+      }
+    }
+  ],
+  "repairDefaults": {
+    "platforms": [
+      "win32-x64",
+      "darwin-arm64",
+      "darwin-x64"
+    ],
+    "sample": "tokyo",
+    "enabled": true,
+    "policy": "any",
+    "authorized": true,
+    "field": "collectorConfigRevision",
+    "storedRevision": 3,
+    "activeRevision": 2,
+    "baselineRevision": 1,
+    "action": "oneClick",
+    "allowExternalWrites": false
+  },
+  "repairCases": [
+    {
+      "id": "safe-reload",
+      "overrides": {},
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 0,
+        "activeRevision": 3,
+        "status": "repaired",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "readback": true,
+        "retested": true
+      }
+    },
+    {
+      "id": "clean-run",
+      "overrides": {
+        "activeRevision": 3
+      },
+      "expect": {
+        "applyCount": 0,
+        "rollbackCount": 0,
+        "activeRevision": 3,
+        "status": "unchanged",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "double-click",
+      "overrides": {
+        "requestKeys": [
+          "same",
+          "same"
+        ],
+        "concurrent": true
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 0,
+        "activeRevision": 3,
+        "status": "repaired",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "taskCount": 1
+      }
+    },
+    {
+      "id": "run-again",
+      "overrides": {
+        "requestKeys": [
+          "first",
+          "second"
+        ],
+        "concurrent": false
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 0,
+        "activeRevision": 3,
+        "status": "unchanged",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "applyByRun": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "id": "preflight-denied",
+      "overrides": {
+        "authorized": false
+      },
+      "expect": {
+        "applyCount": 0,
+        "rollbackCount": 0,
+        "activeRevision": 2,
+        "status": "needsAuthorization",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "disabled",
+      "overrides": {
+        "enabled": false
+      },
+      "expect": {
+        "applyCount": 0,
+        "rollbackCount": 0,
+        "activeRevision": 2,
+        "status": "readOnly",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "protectionEnabled": false
+      }
+    },
+    {
+      "id": "journal-full",
+      "overrides": {
+        "fault": "diskFullBeforeWrite"
+      },
+      "expect": {
+        "applyCount": 0,
+        "rollbackCount": 0,
+        "activeRevision": 2,
+        "status": "aborted",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "throw-after-write",
+      "overrides": {
+        "fault": "throwAfterWrite"
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "structured-error",
+      "overrides": {
+        "fault": "returnIssuesAfterWrite"
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "bad-readback",
+      "overrides": {
+        "fault": "readbackMismatchOnce",
+        "ownershipConfirmed": true
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "cancel-in-flight",
+      "overrides": {
+        "fault": "cancelWhileWriting"
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "route-change-in-flight",
+      "overrides": {
+        "fault": "egressChangedWhileWriting",
+        "nextSample": "singapore"
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "freshReadRequired": true
+      }
+    },
+    {
+      "id": "restart-during-commit",
+      "overrides": {
+        "fault": "crashAfterWriteThenRestart"
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "pendingTransaction": false
+      }
+    },
+    {
+      "id": "rollback-retry",
+      "overrides": {
+        "fault": "throwAfterWriteThenRollbackFails"
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 3,
+        "status": "recoveryRequired",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "pendingTransaction": true,
+        "blockFurtherWrites": true
+      }
+    },
+    {
+      "id": "retry-recovery",
+      "overrides": {
+        "existingPending": {
+          "before": 2,
+          "applied": 3
+        },
+        "activeRevision": 3,
+        "action": "recoverOnly"
+      },
+      "expect": {
+        "applyCount": 0,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "pendingTransaction": false
+      }
+    },
+    {
+      "id": "undo",
+      "overrides": {
+        "after": "undo"
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 1,
+        "activeRevision": 2,
+        "status": "rolledBack",
+        "baselineRevision": 1,
+        "externalWriteCount": 0
+      }
+    },
+    {
+      "id": "undo-conflict",
+      "overrides": {
+        "after": "manualEditThenUndo",
+        "manualRevision": 7
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 0,
+        "activeRevision": 7,
+        "status": "conflict",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "manualValuePreserved": true
+      }
+    },
+    {
+      "id": "network-warning",
+      "overrides": {
+        "siteProbeStatus": 403,
+        "dnsReferences": 0
+      },
+      "expect": {
+        "applyCount": 1,
+        "rollbackCount": 0,
+        "activeRevision": 3,
+        "status": "repaired",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "site": "denied",
+        "dns": "pending",
+        "overallHealthy": false
+      }
+    },
+    {
+      "id": "preferences-preserved",
+      "overrides": {
+        "activeRevision": 3,
+        "userLocale": "fr-CA",
+        "sample": "seoul",
+        "uiLanguage": "zh-CN"
+      },
+      "expect": {
+        "applyCount": 0,
+        "rollbackCount": 0,
+        "activeRevision": 3,
+        "status": "unchanged",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "userLocale": "fr-CA",
+        "uiLanguage": "zh-CN"
+      }
+    },
+    {
+      "id": "cooldown-preserved",
+      "overrides": {
+        "recentAutomaticChanges": 5,
+        "windowMs": 600000,
+        "trigger": "nodeChange",
+        "action": "autoAdapt"
+      },
+      "expect": {
+        "applyCount": 0,
+        "rollbackCount": 0,
+        "activeRevision": 2,
+        "status": "paused",
+        "baselineRevision": 1,
+        "externalWriteCount": 0,
+        "restartLoop": false
+      }
+    }
+  ],
+  "legacyReplay": {
+    "repo": "https://github.com/zwf8654-beep/guardCC",
+    "tag": "v0.3.8",
+    "commit": "b412e4377414fcad45e5a86a59c2fe89e998d11f",
+    "purpose": "历史回放 • 仅复算 v0.3.8 原始分数。此处是一次合成测试，完全独立于 samples 与实际用户环境。",
+    "replay": "对 inputs.browser、inputs.claude 调用旧版 verificationScores，使用 Math.round(100 * score / maximum) 复算显示分。expectedLegacy.client 对应 coverage.claude。旧分不约束新模型。",
+    "scenario": {
+      "active": true,
+      "browserSource": "local_view",
+      "managedBrowserState": "unverified",
+      "managedBrowserRunning": false,
+      "nativeDesktopRequest": "unobserved",
+      "target": {
+        "countryCode": "TW",
+        "timezone": "Asia/Taipei",
+        "windowsTimezone": "Taipei Standard Time",
+        "language": "zh-TW",
+        "locale": "zh-TW"
+      },
+      "localObservation": {
+        "timezone": "Asia/Taipei",
+        "getTimezoneOffsetMinutes": -480,
+        "locale": "zh-TW",
+        "languages": [
+          "zh-TW",
+          "zh",
+          "en"
+        ],
+        "os": "Windows"
+      },
+      "simulated": {
+        "receivedLanguage": "zh-TW,zh;q=0.9,en;q=0.5",
+        "receivedLocale": "zh-TW",
+        "httpStatus": 200
+      },
+      "siteProbe": {
+        "method": "HEAD",
+        "host": "claude.ai",
+        "status": 403,
+        "elapsedMs": 520
+      },
+      "dns": {
+        "mode": "proxy",
+        "localLookupSkipped": true,
+        "referenceAgreement": null,
+        "missingReferenceReason": null
+      },
+      "negativeProbe": {
+        "ipv6": {
+          "error": "ENOTFOUND",
+          "legacyStatus": "blocked"
+        }
+      }
+    },
+    "expectedLegacy": {
+      "browser": {
+        "score": 107,
+        "passed": 19,
+        "possible": 25,
+        "pending": 0,
+        "failed": 6,
+        "maximum": 179,
+        "provisional": 0
+      },
+      "client": {
+        "score": 109.5,
+        "passed": 29,
+        "possible": 34,
+        "pending": 1,
+        "failed": 4,
+        "maximum": 156,
+        "provisional": 2.5
+      },
+      "display": [
+        60,
+        70
+      ],
+      "measured": 47,
+      "unmeasured": [
+        [
+          "dnsConsistency",
+          "pending",
+          "pending"
+        ],
+        [
+          "edgeCity",
+          "not_applicable",
+          "not_applicable"
+        ]
+      ],
+      "faults": {
+        "actionable": [
+          {
+            "id": "timezone"
+          },
+          {
+            "id": "language"
+          },
+          {
+            "id": "languageVariant"
+          },
+          {
+            "id": "locale"
+          },
+          {
+            "id": "timezoneOffset"
+          }
+        ],
+        "environment": [
+          {
+            "id": "emojiStyle"
+          }
+        ],
+        "link": [
+          {
+            "id": "claudeReachability"
+          }
+        ]
+      }
+    },
+    "requiredChecks": [
+      {
+        "case": "local_values_match",
+        "assert": "本地页的语言、区域、时区和偏移均吻合，文字类型源于语言。无须修改本机。独立浏览器与真实客户端仍未验证。"
+      },
+      {
+        "case": "real_error_with_simulation",
+        "change": "在同一测试上下文中令真实 claudeTrigger 为 error，并保留模拟 200。",
+        "assert": "真实错误保留，模拟自检单独列出。"
+      },
+      {
+        "case": "external_probe",
+        "assert": "收到 403，标注拒绝本次探测。不显示真实客户端成功或账号异常。DNS 数据不足和 ENOTFOUND 不能显示已验证通过。"
+      },
+      {
+        "case": "same_offset_different_zone",
+        "change": "本地时区换为 Asia/Singapore，偏移继续为 -480。",
+        "assert": "按明确的目标时区，偏移相同不等于时区名称相同。"
+      },
+      {
+        "case": "unknown",
+        "change": "只保留语言，移除采样中的 locale、timezone 与偏移，或把采集时间设为已过期。",
+        "assert": "缺少证据进入未验证状态，不能因未发现差异判定通过。"
+      },
+      {
+        "case": "no_round_up",
+        "change": "对一个全部通过的测试集，将浏览器 os 变为 unknown。",
+        "assert": "未验证仍有 1 项时不得显示 100。"
+      },
+      {
+        "case": "repeat",
+        "change": "同一请求标识连续提交两次，完成后在无变化环境再按一次。",
+        "assert": "首次最多写一次，无变化执行不写。手动关闭后迟到结果无效。"
+      },
+      {
+        "case": "repair_rollback",
+        "change": "激活已存在的会话，在下一次修复中模拟写入后抛错，另测返回结构化失败。",
+        "assert": "两条路径均按本轮边界恢复，保留首次激活基线。恢复失败保留日志并停写。"
+      }
+    ],
+    "inputs": {
+      "browser": [
+        {
+          "id": "timezone",
+          "label": "timezone",
+          "value": "Asia/Taipei",
+          "score": 0.6,
+          "weight": 26,
+          "contribution": 16,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "language",
+          "label": "language",
+          "value": "zh-TW, zh, en",
+          "score": 1,
+          "weight": 5,
+          "contribution": 5,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "languageVariant",
+          "label": "languageVariant",
+          "value": "繁体中文",
+          "score": 1,
+          "weight": 12,
+          "contribution": 12,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "settingValue": "zh-TW, zh, en"
+        },
+        {
+          "id": "chineseFonts",
+          "label": "chineseFonts",
+          "value": "noFonts",
+          "score": 0,
+          "weight": 16,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "vendorFonts",
+          "label": "vendorFonts",
+          "value": "noVendorFonts",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "domesticBrowser",
+          "label": "domesticBrowser",
+          "value": "noDomesticBrowser",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "domesticDevice",
+          "label": "domesticDevice",
+          "value": "noDomesticDevice",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "locale",
+          "label": "locale",
+          "value": "zh-TW",
+          "score": 0.5,
+          "weight": 4,
+          "contribution": 2,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "timezoneOffset",
+          "label": "timezoneOffset",
+          "value": "UTC+8",
+          "score": 1,
+          "weight": 3,
+          "contribution": 3,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "emojiStyle",
+          "label": "emojiStyle",
+          "value": "Windows Emoji 风格",
+          "score": 1,
+          "weight": 2,
+          "contribution": 2,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "country",
+          "label": "country",
+          "value": "TW",
+          "score": 0,
+          "weight": 18,
+          "contribution": 0,
+          "source": "server",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "ipv4",
+          "label": "ipv4",
+          "value": "192.0.2.18",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "server",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "browserIpLocation",
+          "label": "browserIpLocation",
+          "value": "TW / Taipei",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "server",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "browserIpOrg",
+          "label": "browserIpOrg",
+          "value": "AS64500 · Example",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "server",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "os",
+          "label": "os",
+          "value": "Windows",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "claudeReachability",
+          "label": "claudeReachability",
+          "value": "浏览器跨站探测受限（CORS/网络），不计分；以客户端网关结果为准",
+          "score": 0,
+          "weight": 6,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "browser",
+          "assessment": "not_applicable",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "anthropicReachability",
+          "label": "anthropicReachability",
+          "value": "602 ms",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "webrtcSupport",
+          "label": "webrtcSupport",
+          "value": "webrtcSupported",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "webrtcCandidates",
+          "label": "webrtcCandidates",
+          "value": "0 candidateUnit",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "webrtcLeak",
+          "label": "webrtcLeak",
+          "value": "webrtcNoLeak",
+          "score": 0,
+          "weight": 19,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "webrtcLeakCount",
+          "label": "webrtcLeakCount",
+          "value": "0",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "webrtcFirstIp",
+          "label": "webrtcFirstIp",
+          "value": "无公网候选地址，无需地域核对",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "webrtcRegion",
+          "label": "webrtcRegion",
+          "value": "无公网候选地址，无需地域核对",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "webrtcConsistency",
+          "label": "webrtcConsistency",
+          "value": "无公网候选地址，无需出口核对",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "deviceLineage",
+          "label": "deviceLineage",
+          "value": "Windows",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "browser",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "claudeAccessRisk",
+          "label": "claudeAccessRisk",
+          "value": "未命中访问风险规则",
+          "score": 0,
+          "weight": 16,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "browser",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        }
+      ],
+      "claude": [
+        {
+          "id": "language",
+          "label": "language",
+          "value": "zh-TW,zh;q=0.9,en;q=0.5",
+          "score": 1,
+          "weight": 5,
+          "contribution": 5,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "languageVariant",
+          "label": "languageVariant",
+          "value": "zh-TW,zh;q=0.9,en;q=0.5",
+          "score": 1,
+          "weight": 12,
+          "contribution": 12,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "locale",
+          "label": "locale",
+          "value": "zh-TW",
+          "score": 0.5,
+          "weight": 4,
+          "contribution": 2,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "country",
+          "label": "country",
+          "value": "TW",
+          "score": 0,
+          "weight": 18,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "proxyCountry",
+          "label": "proxyCountry",
+          "value": "test1: TW / test2: TW",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "ipv4",
+          "label": "ipv4",
+          "value": "192.0.2.18",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "browserIpLocation",
+          "label": "browserIpLocation",
+          "value": "TW / Taipei",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "browserIpOrg",
+          "label": "browserIpOrg",
+          "value": "AS64500 · Example",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "os",
+          "label": "os",
+          "value": "win32",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "claudeReachability",
+          "label": "claudeReachability",
+          "value": "HTTP 403 · 520 ms",
+          "score": 0,
+          "weight": 6,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "warning",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "anthropicReachability",
+          "label": "anthropicReachability",
+          "value": "HTTP 200 · 576 ms",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "claudeTrigger",
+          "label": "claudeTrigger",
+          "value": "模拟消息已接收 · HTTP 200",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "claudeLatency",
+          "label": "claudeLatency",
+          "value": "6 ms",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "dnsMode",
+          "label": "dnsMode",
+          "value": "代理解析 · 跳过本机目标域名查询",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "dnsReview",
+          "label": "dnsReview",
+          "value": "代理解析已验证 · 本程序未做本机目标查询",
+          "score": 0,
+          "weight": 2,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "dnsConsistency",
+          "label": "dnsConsistency",
+          "value": "DNS 参考源未提供足够数据",
+          "score": 0,
+          "weight": 5,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "unknown",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "observation": "inconclusive"
+        },
+        {
+          "id": "gatewayProfile",
+          "label": "gatewayProfile",
+          "value": "zh-TW / zh-TW",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "deviceLineage",
+          "label": "deviceLineage",
+          "value": "模拟客户端 · win32",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "edgeCountry",
+          "label": "edgeCountry",
+          "value": "TW",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "edgeColo",
+          "label": "edgeColo",
+          "value": "TPE",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "edgeCity",
+          "label": "edgeCity",
+          "value": "Cloudflare trace 不提供城市字段",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "not_applicable"
+        },
+        {
+          "id": "edgeAsn",
+          "label": "edgeAsn",
+          "value": "AS64500",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "edgeOrg",
+          "label": "edgeOrg",
+          "value": "Example",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "requestHeaders",
+          "label": "requestHeaders",
+          "value": "example-header",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "httpLanguage",
+          "label": "httpLanguage",
+          "value": "zh-TW,zh;q=0.9,en;q=0.5",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "secFetch",
+          "label": "secFetch",
+          "value": "未发送（原生 API 消息）",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "clientHints",
+          "label": "clientHints",
+          "value": "未发送（原生 API 消息）",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z",
+          "sampleKind": "simulation"
+        },
+        {
+          "id": "exitType",
+          "label": "exitType",
+          "value": "residential",
+          "score": 0,
+          "weight": 13,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "multiSourceConsistency",
+          "label": "multiSourceConsistency",
+          "value": "多源一致（TW）",
+          "score": 0,
+          "weight": 15,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "ipSourceCount",
+          "label": "ipSourceCount",
+          "value": "2 / 目标 4 源",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "countrySet",
+          "label": "countrySet",
+          "value": "TW",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "ipCountryRisk",
+          "label": "ipCountryRisk",
+          "value": "中低风险国家",
+          "score": 0,
+          "weight": 18,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "claudeAccessRisk",
+          "label": "claudeAccessRisk",
+          "value": "未命中访问风险规则",
+          "score": 0,
+          "weight": 16,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "edgeAsnSecondary",
+          "label": "edgeAsnSecondary",
+          "value": "AS64500",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        },
+        {
+          "id": "gatewayAsn",
+          "label": "gatewayAsn",
+          "value": "AS64500",
+          "score": 0,
+          "weight": 0,
+          "contribution": 0,
+          "source": "gateway",
+          "environment": "claude",
+          "assessment": "ok",
+          "testedAt": "2026-12-16T12:10:36Z"
+        }
+      ]
+    }
+  }
+}

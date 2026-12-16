@@ -3,6 +3,8 @@ import Image from 'next/image';
 import { DocumentationDialog } from './DocumentationDialog';
 import { ClaudeSubscriptionDialog } from './ClaudeSubscriptionDialog';
 import { HealthReportDialog } from './HealthReportDialog';
+import { OneClickRepairDialog } from './OneClickRepairDialog';
+import { evaluateUnifiedEnvironment } from '@/detection/unified-evaluation.mjs';
 import { AppUpdateNotice } from './AppUpdateNotice';
 import { WorkspaceIcon, type WorkspaceIconName } from './WorkspaceIcon';
 import { WorkspaceSettingsDialog } from './WorkspaceSettingsDialog';
@@ -187,6 +189,7 @@ export function ProtectionWorkspace(props: Props) {
   const [docsOpen, setDocsOpen] = useState(false);
   const [subscriptionOpen, setSubscriptionOpen] = useState(false);
   const [healthOpen, setHealthOpen] = useState(false);
+  const [oneClickOpen, setOneClickOpen] = useState(false);
   const [healthLoading, setHealthLoading] = useState(false);
   const [healthError, setHealthError] = useState('');
   const [healthData, setHealthData] = useState<HealthReportResponse | null>(null);
@@ -680,6 +683,15 @@ export function ProtectionWorkspace(props: Props) {
             <div className="workspace-hero__actions">
               <button
                 type="button"
+                className="repair-button repair-button--primary"
+                disabled={!connected || busy}
+                aria-haspopup="dialog"
+                onClick={() => setOneClickOpen(true)}
+              >
+                {text('一键检测并修复', 'One-click repair')}
+              </button>
+              <button
+                type="button"
                 className="repair-button"
                 disabled={!connected || healthLoading}
                 aria-haspopup="dialog"
@@ -693,14 +705,39 @@ export function ProtectionWorkspace(props: Props) {
           </section>
           <section className="workspace-score" aria-label={text('环境验证得分', 'Environment verification scores')}>
             <div className="workspace-section-heading"><h2>{text('环境检测得分', 'Environment check scores')}</h2><button type="button" className="workspace-text-link" onClick={() => setTab('tests')}>{text('查看检测项', 'View test items')} →</button></div>
+            {(() => {
+              const unified = evaluateUnifiedEnvironment({
+                target: report?.target ?? target,
+                browserSignals: props.browser,
+                claudeSignals: props.claude,
+                managedBrowserState: props.browserCloak?.results?.some((r) => r.state === 'verified') ? 'verified' : 'unverified',
+              });
+              const cs = unified.consistencyScore;
+              return (
+                <div style={{ marginBottom: 12 }}>
+                  <ScoreMeter
+                    normalized
+                    value={cs.score !== null ? cs.passed : null}
+                    maximum={Math.max(1, cs.applicable)}
+                    hasUnresolved={cs.unverified > 0 || cs.failed > 0}
+                    label={text('配置一致性（v0.3.9 新指标）', 'Configuration consistency (v0.3.9)')}
+                    pending={text('尚未检测', 'Not tested')}
+                    summary={text(
+                      `通过 ${cs.passed} / 适用 ${cs.applicable} · 未验证 ${cs.unverified} · 失败 ${cs.failed} · 不适用 ${cs.notApplicable}`,
+                      `Passed ${cs.passed} / Applicable ${cs.applicable} · Unverified ${cs.unverified} · Failed ${cs.failed} · N/A ${cs.notApplicable}`,
+                    )}
+                  />
+                </div>
+              );
+            })()}
             <div className="workspace-score-sides">{(['browser', 'claude'] as const).map(side => {
               const count = scores.coverage[side];
               return <div key={side}>
                 <div className="workspace-score-heading"><h3><EnvironmentIcon client={side === 'claude'} label={side === 'browser' ? text('浏览器', 'Browser') : text('客户端', 'Client')} />{side === 'browser' ? text('浏览器', 'Browser') : text('客户端', 'Client')}</h3>{count.failed > 0 && <button type="button" className="workspace-failure-link" onClick={() => { props.onFilter('issues'); props.onSearch(''); setTab('tests'); }}>{text(`${count.failed} 项未通过`, `${count.failed} not passed`)} →</button>}</div>
-                <ScoreMeter normalized value={count.passed + count.failed > 0 ? scores[side] : null} label={text('加权检测得分', 'Weighted check score')} pending={text('尚未检测', 'Not tested')} summary={coverageText(side)} maximum={count.maximum} />
+                <ScoreMeter normalized value={count.passed + count.failed > 0 ? scores[side] : null} hasUnresolved={count.pending > 0 || count.failed > 0} label={text('旧版规则分（v0.3.8 兼容）', 'Legacy rule score (v0.3.8)')} pending={text('尚未检测', 'Not tested')} summary={coverageText(side)} maximum={count.maximum} />
               </div>;
             })}</div>
-            <div className="workspace-score-explanation"><p>{text('按项目权重折算，满分 100；未判定项暂计半分。检测得分不能推算账号封禁概率。', 'Weighted score out of 100; unresolved items receive half credit. Scores do not predict account bans.')}</p><p>{text(`可由环境防护处理的异常：${actionable.length}；保护范围外项目单独列示。`, `Protectable issues: ${actionable.length}; items outside protection are listed separately.`)}</p></div>
+            <div className="workspace-score-explanation"><p>{text('配置一致性独立于旧版规则分：存在任何未验证或未通过项时最高显示 99，绝不四舍五入虚报 100。旧版规则分保留作兼容参考；检测得分不能推算账号封禁概率。', 'Configuration consistency is independent from legacy rule scores and caps at 99 whenever any item is unverified or failed. Scores do not predict account bans.')}</p><p>{text(`可由环境防护处理的异常：${actionable.length}；保护范围外项目单独列示。`, `Protectable issues: ${actionable.length}; items outside protection are listed separately.`)}</p></div>
           </section>
           <div className="workspace-overview-grid">
             <section className="workspace-panel workspace-summary-card">
@@ -947,5 +984,6 @@ export function ProtectionWorkspace(props: Props) {
     {docsOpen && <DocumentationDialog locale={locale} onClose={() => setDocsOpen(false)} />}
     {subscriptionOpen && <ClaudeSubscriptionDialog locale={locale} onClose={() => setSubscriptionOpen(false)} />}
     {healthOpen && <HealthReportDialog locale={locale} loading={healthLoading} error={healthError} data={healthData} onReportUpdated={handleAccountCheckUpdated} onRefresh={() => void runHealthCheck()} onClose={() => setHealthOpen(false)} />}
+    {oneClickOpen && <OneClickRepairDialog locale={locale} onClose={() => setOneClickOpen(false)} onFinished={() => props.onRefresh()} />}
   </section>;
 }
