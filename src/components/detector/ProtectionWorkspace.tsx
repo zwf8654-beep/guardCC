@@ -717,7 +717,7 @@ export function ProtectionWorkspace(props: Props) {
                 <div style={{ marginBottom: 12 }}>
                   <ScoreMeter
                     normalized
-                    value={cs.score !== null ? cs.passed : null}
+                    value={cs.score !== null && (cs.passed + cs.failed > 0) ? cs.passed : null}
                     maximum={Math.max(1, cs.applicable)}
                     hasUnresolved={cs.unverified > 0 || cs.failed > 0}
                     label={text('配置一致性（v0.3.9 新指标）', 'Configuration consistency (v0.3.9)')}
@@ -737,7 +737,7 @@ export function ProtectionWorkspace(props: Props) {
                 <ScoreMeter normalized value={count.passed + count.failed > 0 ? scores[side] : null} hasUnresolved={count.pending > 0 || count.failed > 0} label={text('旧版规则分（v0.3.8 兼容）', 'Legacy rule score (v0.3.8)')} pending={text('尚未检测', 'Not tested')} summary={coverageText(side)} maximum={count.maximum} />
               </div>;
             })}</div>
-            <div className="workspace-score-explanation"><p>{text('配置一致性独立于旧版规则分：存在任何未验证或未通过项时最高显示 99，绝不四舍五入虚报 100。旧版规则分保留作兼容参考；检测得分不能推算账号封禁概率。', 'Configuration consistency is independent from legacy rule scores and caps at 99 whenever any item is unverified or failed. Scores do not predict account bans.')}</p><p>{text(`可由环境防护处理的异常：${actionable.length}；保护范围外项目单独列示。`, `Protectable issues: ${actionable.length}; items outside protection are listed separately.`)}</p></div>
+            <div className="workspace-score-explanation"><p>{text('旧版规则分按项目权重折算，满分 100，未判定项暂计半分；配置一致性独立计算，存在任何未验证或未通过项时最高显示 99，绝不四舍五入虚报 100。检测得分不能推算账号封禁概率。', 'Legacy rule score: Weighted score out of 100; unresolved items receive half credit. Configuration consistency is independent and caps at 99 whenever any item is unverified or failed. Scores do not predict account bans.')}</p><p>{text(`可由环境防护处理的异常：${actionable.length}；保护范围外项目单独列示。`, `Protectable issues: ${actionable.length}; items outside protection are listed separately.`)}</p></div>
           </section>
           <div className="workspace-overview-grid">
             <section className="workspace-panel workspace-summary-card">
